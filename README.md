@@ -17,7 +17,7 @@
 
 ## One design, three scenes
 
-The always-on scene opens into the lock scene, and the lock scene opens into home.
+Home dims into always-on when the screen turns off. One touch there brings the phone's own fingerprint or PIN, and the picture opens back into home.
 
 | Always-on | Lock | Home |
 |:---:|:---:|:---:|
@@ -39,6 +39,14 @@ For Goku, Luffy or anyone else, add your own pictures: **Mine → Add photos →
 
 Swipe for the next wallpaper. Tap to see it on lock, home and always-on.
 
+## Themes for the app
+
+| Sakura | Cosmos | Diwali |
+|:---:|:---:|:---:|
+| <img src="docs/img/theme_sakura.webp" width="220" alt="Settings on pink glass under a branch of cherry blossom"> | <img src="docs/img/theme_cosmos.webp" width="220" alt="Settings on violet glass with a ringed planet and stars"> | <img src="docs/img/theme_diwali.webp" width="220" alt="Settings on warm glass under hanging lanterns"> |
+
+Eight in all, in **Always-on → Settings → Theme**: Wallpaper (takes its colours from your picture), Sakura, Ocean, Cosmos, Diwali, Jungle, Retro and Pearl.
+
 ## What it does
 
 - **3D scenes.** Every photo has its own depth map. Tilt the phone and the subject, the clock and the background move apart.
@@ -59,7 +67,7 @@ On some phones (OPPO, Xiaomi, vivo and others) you may also have to allow auto-s
 
 - Bloom has been tested on an Android emulator only, not yet on real phones. If something is off on yours, please [open an issue](https://github.com/amit-tiwari26/bloom/issues/new) with the phone model and Android version.
 - Android does not let apps draw on the phone's built-in always-on display. Bloom keeps the screen on and dims it instead, which uses more battery than the built-in one.
-- Your PIN or fingerprint still does the unlocking.
+- Your PIN or fingerprint still does the unlocking. On always-on, touch the screen once first; in-display readers have not been tested on a real phone yet.
 - The first time you add a photo, Google Play services downloads its cutout tool once. Without it, Bloom uses the depth map.
 
 ## Privacy

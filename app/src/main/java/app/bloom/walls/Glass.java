@@ -91,11 +91,12 @@ final class Glass {
 
     /** Takes over the colours of a picture; melts from the last one. */
     static void look(Context c, Bitmap pic, boolean soft) {
-        if (pic == null) return;
+        int th = Theme.id();
+        if (pic == null && th == 0) return;
         android.util.DisplayMetrics m = new android.util.DisplayMetrics();
         ((android.view.WindowManager) c.getSystemService(Context.WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
-        Bitmap next = soften(pic, m.widthPixels, m.heightPixels);
-        int tint = accent(pic), was = Ui.Skin.s.accent;
+        Bitmap next = th > 0 ? Theme.soft(th, BW, Math.max(2, Math.round(BW * m.heightPixels / (float) m.widthPixels))) : soften(pic, m.widthPixels, m.heightPixels);
+        int tint = th > 0 ? Theme.ALL[th].accent : accent(pic), was = Ui.Skin.s.accent;
         scale = BW / (float) m.widthPixels;
         if (fade != null) fade.cancel();
         if (now == null || !soft || now.getHeight() != next.getHeight()) { to = next; Ui.Skin.s.accent = tint; show(next); return; }
@@ -122,10 +123,15 @@ final class Glass {
         touch();
     }
 
-    /** A whole page of it. */
+    /** The soft picture itself, for the theme picker. */
+    static Bitmap picture() { return now; }
+
+    /** A whole page of it, with the theme's props drifting behind the panes. */
     static final class Wall extends View {
         private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
         private final Rect r = new Rect();
+        private Theme.Props props;
+        private final long t0 = android.os.SystemClock.uptimeMillis();
         Wall(Context c) { super(c); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); }
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); add(this); }
         @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); remove(this); }
@@ -134,7 +140,13 @@ final class Glass {
             if (now == null) return;
             r.set(0, 0, getWidth(), getHeight());
             c.drawBitmap(now, null, r, p);
-            c.drawColor(0x66060509);
+            int th = Theme.id();
+            if (th == 0) { c.drawColor(0x66060509); return; }
+            c.drawColor(0x2E060509);
+            if (props == null || props.k != th) props = new Theme.Props(th);
+            boolean move = P.b(P.MOTION, true);
+            props.draw(c, getWidth(), getHeight(), move ? (android.os.SystemClock.uptimeMillis() - t0) / 1000f + 20 : 20);
+            if (move) postInvalidateDelayed(33);
         }
     }
 

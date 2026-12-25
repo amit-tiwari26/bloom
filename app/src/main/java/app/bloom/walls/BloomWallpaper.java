@@ -26,6 +26,8 @@ public class BloomWallpaper extends WallpaperService {
     /** The design or a setting changed: every running copy takes it over at once. */
     static void changed() { for (Scene s : all) s.reload(); }
 
+    static void settled() { for (Scene s : all) s.settle(true); }
+
     /** Whether Bloom is the phone's wallpaper now. */
     static boolean active(Context c) {
         try {
@@ -36,6 +38,7 @@ public class BloomWallpaper extends WallpaperService {
 
     @Override public Engine onCreateEngine() { return new Scene(); }
 
+    @SuppressWarnings("deprecation")
     private final class Scene extends Engine {
         private Stage stage;
         private KeyguardManager km;
@@ -49,7 +52,7 @@ public class BloomWallpaper extends WallpaperService {
                 String a = String.valueOf(i.getAction());
                 switch (a) {
                     // The next time the screen lights, the scene opens up from the dark one.
-                    case Intent.ACTION_SCREEN_OFF: stage.scene(Look.AOD, false); break;
+                    case Intent.ACTION_SCREEN_OFF: stage.scene(Look.AOD, false); stage.paint(); break;
                     case Intent.ACTION_USER_PRESENT: stage.scene(Look.HOME, !AodActivity.handed()); break;
                     case Intent.ACTION_SCREEN_ON: settle(true); break;
                     case PowerManager.ACTION_POWER_SAVE_MODE_CHANGED: saver(); break;
@@ -65,7 +68,8 @@ public class BloomWallpaper extends WallpaperService {
             km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
             pm = (PowerManager) getSystemService(POWER_SERVICE);
             stage = new Stage(BloomWallpaper.this);
-            if (P.b(P.LOW, false)) low(); else stage.onSlow = () -> { P.set(P.LOW, true); low(); };
+            low();
+            if (!P.b(P.LOW, false)) stage.onSlow = () -> { P.set(P.LOW, true); low(); };
             stage.scene(isPreview() || !km.isKeyguardLocked() ? Look.HOME : Look.LOCK, false);
             all.add(this);
             IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -76,10 +80,15 @@ public class BloomWallpaper extends WallpaperService {
             reload();
         }
 
-        private void low() { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); float k = Math.min(.75f, 810f / m.widthPixels); try { getSurfaceHolder().setFixedSize((int) (getDesiredMinimumWidth() > 0 ? m.widthPixels * k : m.widthPixels), (int) (m.heightPixels * k)); } catch (RuntimeException ignored) { } }
+        private void low() {
+            android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+            ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
+            float k = Live.Surf.scale(Math.min(m.widthPixels, m.heightPixels));
+            if (k < 1) try { getSurfaceHolder().setFixedSize(Math.round(m.widthPixels * k), Math.round(m.heightPixels * k)); } catch (RuntimeException ignored) { }
+        }
 
         void reload() {
-            stage.noLockClock = !P.b(P.SYS_CLOCK, true);
+            stage.noLockClock = !P.b(P.SYS_CLOCK, false);
             stage.look(P.look());
             saver();
             colors = null;
@@ -90,7 +99,7 @@ public class BloomWallpaper extends WallpaperService {
 
         private void settle(boolean animate) {
             if (isPreview()) return;
-            stage.scene(!pm.isInteractive() ? Look.AOD : km.isKeyguardLocked() ? Look.LOCK : Look.HOME, animate && !AodActivity.handed());
+            stage.scene(!pm.isInteractive() || AodService.busy() ? Look.AOD : km.isKeyguardLocked() ? Look.LOCK : Look.HOME, animate && !AodActivity.handed());
         }
 
         @Override public Bundle onCommand(String a, int x, int y, int z, Bundle e, boolean r) {

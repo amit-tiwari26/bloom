@@ -18,6 +18,9 @@ final class Egl {
     private final EGLConfig cfg;
     private final EGLContext ctx;
     private EGLSurface s = EGL14.EGL_NO_SURFACE;
+    /** All contexts see the same textures, so a photo that is on the graphics chip once serves wallpaper, always-on and app. */
+    private static EGLContext root = EGL14.EGL_NO_CONTEXT;
+    static volatile boolean shared;
 
     Egl() {
         d = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
@@ -29,7 +32,13 @@ final class Egl {
                 EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT, EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT | EGL14.EGL_PBUFFER_BIT, EGL14.EGL_NONE};
         if (!EGL14.eglChooseConfig(d, want, 0, c, 0, 1, n, 0) || n[0] == 0) throw new IllegalStateException("no EGL config");
         cfg = c[0];
-        ctx = EGL14.eglCreateContext(d, cfg, EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
+        int[] two = {EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE};
+        synchronized (Egl.class) {
+            if (root == EGL14.EGL_NO_CONTEXT) { root = EGL14.eglCreateContext(d, cfg, EGL14.EGL_NO_CONTEXT, two, 0); shared = root != EGL14.EGL_NO_CONTEXT; }
+            EGLContext x = shared ? EGL14.eglCreateContext(d, cfg, root, two, 0) : EGL14.EGL_NO_CONTEXT;
+            if (x == EGL14.EGL_NO_CONTEXT) { shared = false; x = EGL14.eglCreateContext(d, cfg, EGL14.EGL_NO_CONTEXT, two, 0); }
+            ctx = x;
+        }
         if (ctx == EGL14.EGL_NO_CONTEXT) throw new IllegalStateException("no GLES2");
         buffer(1, 1);
     }

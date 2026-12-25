@@ -10,8 +10,33 @@ final class Painter {
     /** The photo textures of one wallpaper. */
     static final class Tex {
         String id; int[] t = new int[6]; float aspect; int glow = 0xFFFFFFFF;
-        void free() { Egl.free(t); }
+        private int users = 1;
+        /** Lets go of it; the last one out removes it. */
+        void free() {
+            synchronized (POOL) { if (--users > 0) return; if (POOL.get(id) == this) POOL.remove(id); }
+            Egl.free(t);
+        }
     }
+
+    private static final HashMap<String, Tex> POOL = new HashMap<>();
+
+    /** A photo another surface has on the graphics chip already: ready at once, nothing is loaded. */
+    static Tex take(String id) {
+        if (!Egl.shared) return null;
+        synchronized (POOL) { Tex t = POOL.get(id); if (t != null) t.users++; return t; }
+    }
+
+    /** Loaded by two at the same time: the first one counts. */
+    static Tex share(Tex t) {
+        if (!Egl.shared) return t;
+        GLES20.glFinish();
+        Tex was = take(t.id);
+        if (was != null) { t.free(); return was; }
+        synchronized (POOL) { POOL.put(t.id, t); }
+        return t;
+    }
+
+    void close() { Egl.free(clock, was); GLES20.glDeleteProgram(prog); }
 
     private static final String FRAG = "precision highp float;\n"
             + "varying vec2 uv;\n"
@@ -220,16 +245,18 @@ final class Painter {
         Pack pk = Pack.load(c, l.pack[scene], w);
         if (pk == null) return null;
         Egl e = new Egl();
+        Painter p = null;
+        Tex t = null;
         try {
             e.buffer(w, h);
-            Painter p = new Painter(c);
-            Tex t = p.upload(l.pack[scene], pk);
+            p = new Painter(c);
+            t = p.upload(l.pack[scene], pk);
             p.prepare(l, w, h, true);
             GLES20.glViewport(0, 0, w, h);
             GLES20.glDisable(GLES20.GL_BLEND);
             p.draw(l, t, scene(l, scene), tx, ty, 0, 1, .5f, .66f, 3, w, h, withClock, false);
             return Egl.read(w, h);
         } catch (RuntimeException | OutOfMemoryError x) { android.util.Log.w("Bloom", "still failed", x); return null; }
-        finally { pk.recycle(); e.close(); }
+        finally { pk.recycle(); if (t != null) t.free(); if (p != null) p.close(); e.close(); }
     }
 }

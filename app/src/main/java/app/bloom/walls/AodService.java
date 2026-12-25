@@ -218,7 +218,7 @@ public class AodService extends Service {
                 // The power key moves between the always-on and the lock scene, on the same window, so nothing flickers.
                 v.power();
                 cpu.acquire(3000); // or the processor may sleep before the wake below runs
-                h.postDelayed(this::wake, 120);
+                h.postDelayed(this::wake, 60);
                 // Some phones refuse that wake. Then the screen would stay black for good: open it afresh.
                 h.postDelayed(() -> { if (!pm.isInteractive()) { App.note("screen did not light, opening again"); if (AodActivity.current != null) AodActivity.current.leave(); start(); } }, 1300);
             } else {
@@ -239,7 +239,7 @@ public class AodService extends Service {
         offAt = SystemClock.elapsedRealtime();
         waiting = true;
         cpu.acquire(LOCK_WAIT + 10_000);
-        h.postDelayed(waitForLock, 150);
+        h.postDelayed(waitForLock, 50);
     }
 
     /**
@@ -250,7 +250,7 @@ public class AodService extends Service {
         @Override public void run() {
             App.log("check interactive=" + pm.isInteractive() + " secure=" + secure() + " locked=" + km.isKeyguardLocked());
             if (pm.isInteractive()) { // some phones report the screen as on until their closing animation ends
-                if (SystemClock.elapsedRealtime() - offAt < 1500) h.postDelayed(this, 200); else cancelLaunch();
+                if (SystemClock.elapsedRealtime() - offAt < 1500) h.postDelayed(this, 60); else cancelLaunch();
                 return;
             }
             if (secure() && !locked()) {
@@ -258,7 +258,7 @@ public class AodService extends Service {
                     App.note("phone did not lock itself in time");
                     P.set(P.SLOW_LOCK, true);
                     cancelLaunch();
-                } else h.postDelayed(this, 200);
+                } else h.postDelayed(this, 60);
                 return;
             }
             if (P.b(P.SLOW_LOCK, false)) P.set(P.SLOW_LOCK, false);
@@ -292,18 +292,28 @@ public class AodService extends Service {
         if (last == 2 && !healing) { // the silent way gets a moment first: it may work again, and it does not flash the lock screen
             route = "directly";
             if (canOverlay(this)) direct();
-            h.postDelayed(this::wakeThenOpen, 450);
+            h.postDelayed(this::stubborn, 450);
             return;
         }
         if (canOverlay(this)) {
             route = "directly";
             direct();
-            h.postDelayed(() -> { fullScreen(); verdict(); }, last == 1 ? 60 : 900);
+            h.postDelayed(() -> { if (!coming()) fullScreen(); verdict(); }, last == 1 ? 60 : 1300);
         } else {
             fullScreen();
             verdict();
         }
     }
+
+    /** The silent way is on the screen or about to be: opening a second time would only make it jump. */
+    private void stubborn() {
+        if (coming()) h.postDelayed(() -> { if (launching) wakeThenOpen(); }, 1500); else wakeThenOpen();
+    }
+
+    /** Always-on is on its way: the wallpaper behind it keeps the dark scene. */
+    static boolean busy() { return self != null && (self.launching || self.waiting); }
+
+    private static boolean coming() { AodActivity v = AodActivity.current; return v != null && v.lit && v.begun(); }
 
     private void direct() {
         if (App.simulateBlock() && !pm.isInteractive()) return;
@@ -366,6 +376,7 @@ public class AodService extends Service {
         clearShow();
         if (cpu.isHeld()) cpu.release();
         guard();
+        if (!opened) BloomWallpaper.settled();
     }
 
     /** One look a little later: a dark screen with no clock on it, after an attempt that went well, is put right. */

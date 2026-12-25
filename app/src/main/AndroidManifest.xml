@@ -60,7 +60,6 @@
             android:resizeableActivity="false"
             android:showOnLockScreen="true"
             android:showWhenLocked="true"
-            android:turnScreenOn="true"
             android:taskAffinity=""
             android:theme="@style/Bloom.Aod"
             tools:ignore="UnusedAttribute" />
