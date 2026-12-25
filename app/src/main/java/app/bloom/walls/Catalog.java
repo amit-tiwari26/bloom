@@ -30,6 +30,14 @@ final class Catalog {
         } catch (IOException | JSONException e) { android.util.Log.e("Bloom", "catalog", e); }
     }
 
+    /** An update can leave out the wallpaper in use. The first one takes its place, so the screen never stays black. */
+    static void mend() {
+        if (items.isEmpty() || P.s(P.LOOK, "").isEmpty()) return;
+        LinkedHashSet<String> have = new LinkedHashSet<>();
+        for (Item i : items) have.addAll(java.util.Arrays.asList(i.look.pack));
+        for (String p : P.look().pack) if (!Pack.mine(p) && !have.contains(p)) { P.set(P.LOOK, first().json()); return; }
+    }
+
     static String read(Context c, String name) throws IOException {
         try (InputStream s = c.getAssets().open(name)) {
             ByteArrayOutputStream o = new ByteArrayOutputStream();
@@ -51,7 +59,7 @@ final class Catalog {
 
     private static void store(List<Look> l) { JSONArray a = new JSONArray(); for (Look x : l) a.put(x.json()); P.set(P.MINE, a.toString()); }
 
-    /** Keeps a design under "Mine" with its picture. Call away from the main thread. */
+    /** Keeps a design under Create with its picture. Call away from the main thread. */
     static void save(Context c, Look l) {
         Bitmap b = Painter.still(c, l, Look.LOCK, 360, 780, 0, 0, true);
         if (b != null) { write(b, new File(folder(c, "thumbs"), l.id + ".webp"), 86); b.recycle(); }
@@ -61,7 +69,11 @@ final class Catalog {
             m.add(0, l);
             store(m);
         }
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { if (saved != null) saved.run(); });
     }
+
+    /** Told on the drawing thread of the app once a design has been saved. */
+    static Runnable saved;
 
     static synchronized void remove(Context c, Look l) {
         List<Look> m = mine();

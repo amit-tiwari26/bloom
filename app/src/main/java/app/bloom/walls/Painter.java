@@ -9,11 +9,11 @@ import java.util.HashMap;
 final class Painter {
     /** The photo textures of one wallpaper. */
     static final class Tex {
-        String id; int[] t = new int[6]; float aspect; int glow = 0xFFFFFFFF;
+        String id, key; int[] t = new int[6]; float aspect; int glow = 0xFFFFFFFF;
         private int users = 1;
         /** Lets go of it; the last one out removes it. */
         void free() {
-            synchronized (POOL) { if (--users > 0) return; if (POOL.get(id) == this) POOL.remove(id); }
+            synchronized (POOL) { if (--users > 0) return; if (POOL.get(key) == this) POOL.remove(key); }
             Egl.free(t);
         }
     }
@@ -21,18 +21,19 @@ final class Painter {
     private static final HashMap<String, Tex> POOL = new HashMap<>();
 
     /** A photo another surface has on the graphics chip already: ready at once, nothing is loaded. */
-    static Tex take(String id) {
+    static Tex take(String id, boolean small) {
         if (!Egl.shared) return null;
-        synchronized (POOL) { Tex t = POOL.get(id); if (t != null) t.users++; return t; }
+        // A small preview may borrow the full picture; a full screen never gets the small one.
+        synchronized (POOL) { Tex t = POOL.get(id); if (t == null && small) t = POOL.get(id + "~"); if (t != null) t.users++; return t; }
     }
 
     /** Loaded by two at the same time: the first one counts. */
     static Tex share(Tex t) {
         if (!Egl.shared) return t;
         GLES20.glFinish();
-        Tex was = take(t.id);
+        Tex was = take(t.id, t.key.endsWith("~"));
         if (was != null) { t.free(); return was; }
-        synchronized (POOL) { POOL.put(t.id, t); }
+        synchronized (POOL) { POOL.put(t.key, t); }
         return t;
     }
 
@@ -165,7 +166,7 @@ final class Painter {
 
     Tex upload(String id, Pack p) {
         Tex t = new Tex();
-        t.id = id;
+        t.id = id; t.key = p.small ? id + "~" : id;
         t.aspect = p.part[0].getWidth() / (float) p.part[0].getHeight();
         for (int i = 0; i < 4; i++) t.t[i] = Egl.texture(p.part[i]);
         // Shrunk in halves, so the blur is even; drawn back large it is the frosted glass.
@@ -202,7 +203,7 @@ final class Painter {
     static float[] scene(Look l, int s) {
         boolean small = s == Look.HOME && l.home == 1;
         return new float[]{s == Look.AOD ? 1 : 0, s == Look.AOD ? 1.09f : s == Look.LOCK ? 1.05f : 1.02f, s == Look.AOD ? .97f : small ? .5f : 1,
-                l.x, small ? Math.max(.13f, l.y * .72f) : l.y, s == Look.HOME && l.home == 2 ? 0 : 1, l.blur};
+                l.x, small ? Math.max(.17f, l.y * .72f) : s == Look.HOME && l.y < .5f ? l.y + .035f : l.y, s == Look.HOME && l.home == 2 ? 0 : 1, l.blur};
     }
 
     void draw(Look l, Tex t, float[] p, float tx, float ty, float dolly, float reveal, float ox, float oy, float time, int w, int h, boolean withClock, boolean leaving) {
@@ -222,7 +223,8 @@ final class Painter {
         GLES20.glUniform2f(at("uTilt"), tx * l.tilt * .075f, ty * l.tilt * .06f);
         f("uDolly", dolly); f("uDark", p[DARK]); f("uBlur", p[BLUR]); f("uReveal", reveal); f("uTime", time); f("uOnly", l.aod == 1 ? 1 : 0);
         f("uShade", l.shadow ? 1 : 0); f("uAng", (float) Math.toRadians(l.angle)); f("uAlpha", l.alpha);
-        i("uBack", l.back); col("uB1", l.b1); col("uB2", l.b2); f("uFade", l.fade); i("uMat", l.material); i("uTone", l.tone); i("uFx", l.fx);
+        boolean rest = l.ob >= 0 && !l.pack[Look.HOME].equals(t.id);
+        i("uBack", rest ? l.ob : l.back); col("uB1", rest ? l.o1 : l.b1); col("uB2", rest ? l.o2 : l.b2); f("uFade", l.fade); i("uMat", l.material); i("uTone", l.tone); i("uFx", l.fx);
         boolean on = withClock && p[CA] > .01f && art != null;
         i("uClock", on ? 1 : 0);
         // Neon and outline spill past the digits, so they need to know whether anything stands in front of the subject.

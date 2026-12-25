@@ -91,6 +91,9 @@ final class Opening extends View implements Choreographer.FrameCallback {
         glow.setShader(light); glow.setAlpha(Math.round(255 * clamp(a))); c.drawCircle(0, 0, 1, glow); c.restore();
     }
 
+    @SuppressWarnings("deprecation")
+    private void cut(Canvas c) { c.clipPath(hole, android.graphics.Region.Op.DIFFERENCE); }
+
     @Override protected void onDraw(Canvas c) {
         colours();
         float w = getWidth(), h = getHeight(), cx = w / 2, cy = h * .43f, R = Math.min(w * .30f, h * .17f);
@@ -111,7 +114,7 @@ final class Opening extends View implements Choreographer.FrameCallback {
         }
         if (in > 0) hole.addCircle(cx, cy, size * .55f * in, Path.Direction.CW);
         c.save();
-        if (win > 0) c.clipOutPath(hole);
+        if (win > 0) { if (android.os.Build.VERSION.SDK_INT >= 26) c.clipOutPath(hole); else cut(c); }
         c.drawColor(Math.round(255 * away) << 24 | 0x050408);
         c.restore();
         if (win > 0 && win < 1) { p.setShader(null); p.setColor(Ui.Pen.alpha(0xFF050408, 1 - win)); c.drawPath(hole, p); }

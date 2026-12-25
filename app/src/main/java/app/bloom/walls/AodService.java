@@ -218,7 +218,7 @@ public class AodService extends Service {
                 // The power key moves between the always-on and the lock scene, on the same window, so nothing flickers.
                 v.power();
                 cpu.acquire(3000); // or the processor may sleep before the wake below runs
-                h.postDelayed(this::wake, 60);
+                h.postDelayed(this::wake, 20);
                 // Some phones refuse that wake. Then the screen would stay black for good: open it afresh.
                 h.postDelayed(() -> { if (!pm.isInteractive()) { App.note("screen did not light, opening again"); if (AodActivity.current != null) AodActivity.current.leave(); start(); } }, 1300);
             } else {
@@ -239,7 +239,7 @@ public class AodService extends Service {
         offAt = SystemClock.elapsedRealtime();
         waiting = true;
         cpu.acquire(LOCK_WAIT + 10_000);
-        h.postDelayed(waitForLock, 50);
+        h.postDelayed(waitForLock, 16);
     }
 
     /**
@@ -250,7 +250,7 @@ public class AodService extends Service {
         @Override public void run() {
             App.log("check interactive=" + pm.isInteractive() + " secure=" + secure() + " locked=" + km.isKeyguardLocked());
             if (pm.isInteractive()) { // some phones report the screen as on until their closing animation ends
-                if (SystemClock.elapsedRealtime() - offAt < 1500) h.postDelayed(this, 60); else cancelLaunch();
+                if (SystemClock.elapsedRealtime() - offAt < 1500) h.postDelayed(this, 30); else cancelLaunch();
                 return;
             }
             if (secure() && !locked()) {
@@ -258,7 +258,7 @@ public class AodService extends Service {
                     App.note("phone did not lock itself in time");
                     P.set(P.SLOW_LOCK, true);
                     cancelLaunch();
-                } else h.postDelayed(this, 60);
+                } else h.postDelayed(this, 30);
                 return;
             }
             if (P.b(P.SLOW_LOCK, false)) P.set(P.SLOW_LOCK, false);
@@ -412,6 +412,8 @@ public class AodService extends Service {
     /** The rule that keeps the clock away at this moment, in the user's words, or null when it may show. */
     static String whyNot(Context c) {
         if (!P.on()) return "Bloom is off";
+        // Without either permission Android blocks the clock, and trying would only light up an open home screen.
+        if (!canOverlay(c) && !canFullScreen(c)) return "it still needs your permission: open Create and tap Allow";
         AudioManager am = (AudioManager) c.getSystemService(AUDIO_SERVICE);
         if (am != null && am.getMode() != AudioManager.MODE_NORMAL) return "a call is active";
         Calendar n = Calendar.getInstance();

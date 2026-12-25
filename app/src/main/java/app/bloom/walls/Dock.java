@@ -16,7 +16,7 @@ import android.widget.TextView;
 /** The small floating glass bar. Its drop of colour stretches as it moves. */
 @SuppressLint("ViewConstructor")
 final class Dock extends FrameLayout {
-    static final String[] NAMES = {"Walls", "Mine", "Always-on"};
+    static final String[] NAMES = {"Walls", "Create", "Settings"};
     private final Glass g = new Glass();
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
@@ -100,7 +100,10 @@ final class Dock extends FrameLayout {
                 q.addRoundRect(new RectF(6, 2.5f, 18, 21.5f), 3.5f, 3.5f, Path.Direction.CW);
                 q.moveTo(6, 17); q.cubicTo(9, 12, 11, 12, 13, 15); q.cubicTo(14.5f, 13, 16, 13, 18, 15.5f);
             } else if (k == 1) {
-                q.moveTo(12, 20.5f); q.cubicTo(4, 15, 3, 11, 3, 8.8f); q.cubicTo(3, 3.4f, 9.6f, 2.2f, 12, 6.6f); q.cubicTo(14.4f, 2.2f, 21, 3.4f, 21, 8.8f); q.cubicTo(21, 11, 20, 15, 12, 20.5f); q.close();
+                q.addRoundRect(new RectF(3, 3, 21, 21), 6, 6, Path.Direction.CW); q.moveTo(12, 8); q.lineTo(12, 16); q.moveTo(8, 12); q.lineTo(16, 12);
+            } else if (k == 2) {
+                float[] y = {6, 12, 18}, x = {15.5f, 8, 13};
+                for (int i = 0; i < 3; i++) { q.moveTo(3, y[i]); q.lineTo(x[i] - 2.5f, y[i]); q.moveTo(x[i] + 2.5f, y[i]); q.lineTo(21, y[i]); q.addCircle(x[i], y[i], 2.5f, Path.Direction.CW); }
             } else if (k == 3) { q.moveTo(12, 3); q.lineTo(12, 21); q.moveTo(3, 12); q.lineTo(21, 12); }
             else { q.moveTo(20, 14.2f); q.cubicTo(14, 17, 7.2f, 11.5f, 9.8f, 4); q.cubicTo(1.6f, 6.6f, 1.6f, 17.6f, 9.4f, 20.2f); q.cubicTo(14, 21.6f, 18.4f, 18.8f, 20, 14.2f); q.close(); }
             c.drawPath(q, p);

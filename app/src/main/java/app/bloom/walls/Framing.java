@@ -63,7 +63,7 @@ final class Framing {
 
     /** The subject's width decides the zoom and its head sits just under the clock. The mask covers the whole photo, 720 wide. */
     static Bitmap auto(Bitmap src, float[] mask) {
-        float W = src.getWidth(), H = src.getHeight(), x0 = .3f, x1 = .7f, y0 = .3f, hx = .5f;
+        float W = src.getWidth(), H = src.getHeight(), x0 = .3f, x1 = .7f, y0 = .3f, hx = .5f, a0 = .4f, a1 = .6f, below = 1;
         if (mask != null) {
             int w = 720, h = mask.length / 720;
             float[] col = new float[w], row = new float[h];
@@ -73,9 +73,17 @@ final class Framing {
             float y1 = edge(row, sum, .01f, true) / h, n = 0, s = 0;
             for (int y = (int) (y0 * h); y < (y0 + (y1 - y0) * .25f) * h; y++) for (int x = 0; x < w; x++) if (mask[y * w + x] > .5f) { n++; s += x; }
             if (n > 0) hx = s / n / w;
+            // The head and a little of the shoulders, from side to side.
+            float[] top = new float[w];
+            float all = 0;
+            for (int y = (int) (y0 * h); y < (y0 + (y1 - y0) * .22f) * h; y++) for (int x = 0; x < w; x++) if (mask[y * w + x] > .5f) { top[x]++; all++; }
+            if (all > 0) { a0 = edge(top, all, .01f, false) / w; a1 = edge(top, all, .01f, true) / w; }
+            below = y0 + (y1 - y0) * .6f;
         }
         float cw = Math.min(W, Math.max((x1 - x0) * W * 1.02f, H * .36f));
         cw = Math.min(cw, H * .68f);
+        // The whole head always fits, with air on both sides.
+        if (mask != null) cw = Math.min(W, Math.max(cw, (a1 - a0) * W * 1.1f));
         float ch = cw * 2, top = y0 * H - .34f * ch;
         if (mask != null && y0 < .02f) top = Math.max(0, top);
         if (mask == null) top = Math.min(0, H - ch);
@@ -83,7 +91,10 @@ final class Framing {
         float cx = (hx * .65f + (x0 + x1) / 2 * .35f) * W;
         // A face is never cut by the side of the picture.
         float[] f = face(src);
+        // What looks like a face away from the subject, such as a moon or a pattern, is left out of it.
+        if (f != null && mask != null && (f[0] < a0 * W || f[0] > a1 * W || f[2] < y0 * H || f[2] > below * H || f[1] * 2 > (a1 - a0) * W)) f = null;
         if (f != null) cx = Math.max(f[0] + f[1] * 1.6f - cw / 2, Math.min(f[0] - f[1] * 1.6f + cw / 2, cx));
+        if (mask != null) { float air = Math.max(0, (cw - (a1 - a0) * W) / 2 * .5f); cx = Math.max(a1 * W + air - cw / 2, Math.min(a0 * W - air + cw / 2, cx)); }
         float left = Math.max(0, Math.min(W - cw, cx - cw / 2)), S = Layers.W / cw;
         Bitmap b = Bitmap.createBitmap(Layers.W, Layers.H, Bitmap.Config.ARGB_8888);
         paint(new Canvas(b), src, -left * S, -top * S, S, Layers.W, Layers.H);
@@ -104,7 +115,7 @@ final class Framing {
             android.graphics.PointF p = new android.graphics.PointF();
             best.getMidPoint(p);
             float k = src.getWidth() / (float) w;
-            return new float[]{p.x * k, best.eyesDistance() * k};
+            return new float[]{p.x * k, best.eyesDistance() * k, p.y * k};
         } catch (RuntimeException e) { return null; }
     }
 

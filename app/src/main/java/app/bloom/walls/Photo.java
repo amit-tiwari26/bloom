@@ -60,7 +60,7 @@ public class Photo extends Activity {
         root.addView(top, new FrameLayout.LayoutParams(-1, -2));
         bar = Ui.row(this);
         bar.addView(Ui.button(this, "Another photo", false, this::pick), Ui.lp(0, -2, 1));
-        View go = Ui.button(this, "Make it 3D", true, this::build);
+        View go = Ui.button(this, "Done", true, this::build);
         LinearLayout.LayoutParams p = Ui.lp(0, -2, 1);
         p.leftMargin = Ui.dp(12);
         bar.addView(go, p);
@@ -73,7 +73,7 @@ public class Photo extends Activity {
         setContentView(root);
         MainActivity.edge(this);
         titles();
-        pick();
+        if (getIntent().getData() != null) open(getIntent().getData()); else pick();
     }
 
     private void titles() { title.setText(count == 1 ? "Frame your photo" : (packs.size() + 1) + " of 3: " + WHERE[Math.min(2, packs.size())]); }
@@ -89,19 +89,25 @@ public class Photo extends Activity {
     @Override protected void onActivityResult(int r, int res, Intent d) {
         super.onActivityResult(r, res, d);
         if (res != RESULT_OK || d == null || d.getData() == null) { if (frame.src == null) finish(); return; }
-        Uri u = d.getData();
+        open(d.getData());
+    }
+
+    private void open(Uri u) {
         new Thread(() -> {
             Bitmap b = load(this, u);
             h.post(() -> { if (gone) return; if (b == null) note.setText("This photo could not be opened. Try another one."); else frame.set(b); });
         }).start();
     }
 
+    /** A 4K photo is read whole; phones with little memory for each app take it a little smaller. */
+    private static float edge() { return Runtime.getRuntime().maxMemory() >= 192L << 20 ? 4096f : 3000f; }
+
     @SuppressWarnings("deprecation")
     static Bitmap load(Context c, Uri u) {
         try {
             if (Build.VERSION.SDK_INT >= 28) return ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.getContentResolver(), u), (d, i, s) -> {
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-                float k = 3200f / Math.max(i.getSize().getWidth(), i.getSize().getHeight());
+                float k = edge() / Math.max(i.getSize().getWidth(), i.getSize().getHeight());
                 if (k < 1) d.setTargetSize(Math.max(1, Math.round(i.getSize().getWidth() * k)), Math.max(1, Math.round(i.getSize().getHeight() * k)));
             }).copy(Bitmap.Config.ARGB_8888, false);
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
@@ -112,7 +118,7 @@ public class Photo extends Activity {
             Bitmap b;
             try (java.io.InputStream s = c.getContentResolver().openInputStream(u)) { b = android.graphics.BitmapFactory.decodeStream(s, null, o); }
             int deg = 0;
-            try (java.io.InputStream s = c.getContentResolver().openInputStream(u)) {
+            if (Build.VERSION.SDK_INT >= 24) try (java.io.InputStream s = c.getContentResolver().openInputStream(u)) {
                 int e = new android.media.ExifInterface(s).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1);
                 deg = e == 6 ? 90 : e == 3 ? 180 : e == 8 ? 270 : 0;
             }

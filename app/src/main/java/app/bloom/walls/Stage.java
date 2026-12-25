@@ -134,7 +134,7 @@ final class Stage implements Choreographer.FrameCallback {
             Look old = look;
             look = wanted;
             if (old == null || cur == null) { cur = Painter.scene(look, scene); shown = need; t = 1; }
-            else if (!same) { left = old; painter.leave(); artStale = true; move(old.pack[scene], 820); }
+            else if (!same) { left = old; painter.leave(); artStale = true; move(old.pack[scene], 620); }
             else if (t >= 1) cur = Painter.scene(look, scene);
             else from = from == null ? cur.clone() : from;
             dirty = true; kick();
@@ -153,11 +153,13 @@ final class Stage implements Choreographer.FrameCallback {
         while (i.hasNext()) { Painter.Tex x = i.next(); if (!keep.contains(x.id)) { x.free(); i.remove(); } }
     }
 
-    private void have(String s) { if (!s.isEmpty() && !tex.containsKey(s)) { Painter.Tex x = Painter.take(s); if (x != null) tex.put(s, x); } }
+    private void have(String s) { if (!s.isEmpty() && !tex.containsKey(s)) { Painter.Tex x = Painter.take(s, Pack.small(width())); if (x != null) tex.put(s, x); } }
+
+    private int width() { return w > 0 ? w : c.getResources().getDisplayMetrics().widthPixels; }
 
     private void fetch(String id) {
         if (id.isEmpty() || tex.containsKey(id) || !loading.add(id)) return;
-        int sw = w > 0 ? w : c.getResources().getDisplayMetrics().widthPixels;
+        int sw = width();
         IO.execute(() -> {
             // Swiped past already: no time lost on it.
             boolean stale = !needed.contains(id) && !near.contains(id);
@@ -181,7 +183,7 @@ final class Stage implements Choreographer.FrameCallback {
             if (look == null || cur == null) return;
             if (!animate) { t = 1; cur = Painter.scene(look, s); shown = look.pack[s]; dirty = true; kick(); settle(); return; }
             left = null;
-            move(was, s == Look.AOD ? 560 : s == Look.HOME ? 430 : old == Look.AOD ? 620 : 600);
+            move(was, s == Look.AOD ? 460 : s == Look.HOME ? 340 : 420);
         });
     }
 

@@ -17,7 +17,7 @@ import java.util.Collections;
  * how far everything is, and the scene behind the subject is painted in from its surroundings.
  */
 final class Layers {
-    static final int W = 1080, H = 2160, MW = 540, MH = 1080, PW = 360, PH = 720, DW = 300, DH = 600;
+    static final int W = 1200, H = 2400, MW = 540, MH = 1080, PW = 360, PH = 720, DW = 300, DH = 600;
 
     private static OrtSession kept;
 
@@ -38,6 +38,7 @@ final class Layers {
 
     /** Distance of every point, 1 = near, DW x DH; or null when the model cannot run on this phone. */
     static float[] depth(Context c, Bitmap photo) {
+        if (android.os.Build.VERSION.SDK_INT < 24) return null; // the model's engine needs Android 7
         int w = 266, h = 532;
         try {
             OrtEnvironment env = OrtEnvironment.getEnvironment();
@@ -181,7 +182,7 @@ final class Layers {
 
         File d = Pack.dir(c, id);
         d.mkdirs();
-        return Catalog.write(pp, new File(d, "p.webp"), 90) & Catalog.write(bp, new File(d, "b.webp"), 82)
+        return Catalog.write(pp, new File(d, "p.webp"), 95) & Catalog.write(bp, new File(d, "b.webp"), 82)
                 & Catalog.write(pair(m, need, MW, MH), new File(d, "m.webp"), 90) & Catalog.write(pair(df, db, DW, DH), new File(d, "d.webp"), 95);
     }
 

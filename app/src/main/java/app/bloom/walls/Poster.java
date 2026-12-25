@@ -30,17 +30,22 @@ final class Poster {
     private static String had = "";
     private static byte[] mask;
 
-    /** The finished cutout, small. */
-    private static synchronized byte[] mask(Context c, String pack) {
-        if (pack.equals(had)) return mask;
+    /** The finished cutouts, small. With a photo for each scene they lie on top of each other, so one clock suits them all. */
+    private static synchronized byte[] mask(Context c, String... packs) {
+        java.util.LinkedHashSet<String> each = new java.util.LinkedHashSet<>(java.util.Arrays.asList(packs));
+        each.remove("");
+        String key = each.toString();
+        if (key.equals(had)) return mask;
         byte[] m = new byte[MW * MH];
+        for (String pack : each) {
         android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
         o.inSampleSize = 2; o.inScaled = false;
         try (java.io.InputStream s = Pack.open(c, pack, "m")) {
             Bitmap b = android.graphics.BitmapFactory.decodeStream(s, null, o);
-            if (b != null) for (int y = 0; y < MH; y++) for (int x = 0; x < MW; x++) m[y * MW + x] = (byte) (Color.green(b.getPixel(x * b.getWidth() / 2 / MW, y * b.getHeight() / MH)) > 110 ? 1 : 0);
+            if (b != null) for (int y = 0; y < MH; y++) for (int x = 0; x < MW; x++) if (Color.green(b.getPixel(x * b.getWidth() / 2 / MW, y * b.getHeight() / MH)) > 110) m[y * MW + x] = 1;
         } catch (java.io.IOException | RuntimeException ignored) { }
-        had = pack; mask = m;
+        }
+        had = key; mask = m;
         return m;
     }
 
@@ -49,7 +54,7 @@ final class Poster {
      * digits, yet every digit still easy to read, nothing over the edge, and room for the small lines.
      */
     static float fit(Context c, Look l) {
-        byte[] m = mask(c, l.pack[Look.LOCK]);
+        byte[] m = mask(c, l.pack);
         float room = l.rot != 0 ? .07f : l.place == 0 || l.place == 2 ? .115f : l.place == 1 ? .125f : .175f, size = l.size, x0 = l.x;
         float best = -9, bs = 0, by = 0, bx = x0, bc = 0;
         boolean side = l.layout == 1 && l.rot == 0 && Math.abs(x0 - .5f) > .1f;

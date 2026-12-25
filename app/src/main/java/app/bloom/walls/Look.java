@@ -43,6 +43,9 @@ final class Look implements Cloneable {
     /** Behind the subject: 0 the photo, 1 the photo without colour, 2 two halves, 3 stripes, 4 plain, 5 halo. */
     int back = 0, b1 = 0xFFE3151F, b2 = 0xFF0D1213;
 
+    /** With only the home photo changed, what stands behind the subject on the other two scenes; -1 = the same. */
+    int ob = -1, o1 = 0, o2 = 0;
+
     float tilt = .6f;
     int fx = 0;
     int tone = 0;
@@ -67,7 +70,7 @@ final class Look implements Cloneable {
                     .put("x", x).put("y", y).put("size", size).put("stretch", stretch).put("spacing", spacing).put("layout", layout).put("depth", depth)
                     .put("hours", hours).put("digits", digits).put("shadow", shadow).put("above", above).put("below", below).put("text", text).put("city", city)
                     .put("tilt", tilt).put("fx", fx).put("tone", tone).put("blur", blur).put("home", home).put("aod", aod)
-                    .put("rot", rot).put("fade", fade).put("split", split).put("place", place).put("line", line).put("back", back).put("b1", b1).put("b2", b2).toString();
+                    .put("rot", rot).put("fade", fade).put("split", split).put("place", place).put("line", line).put("back", back).put("b1", b1).put("b2", b2).put("ob", ob).put("o1", o1).put("o2", o2).toString();
         } catch (JSONException e) { return "{}"; }
     }
 
@@ -86,6 +89,7 @@ final class Look implements Cloneable {
             l.tilt = f(o, "tilt", l.tilt); l.fx = o.optInt("fx"); l.tone = o.optInt("tone"); l.blur = f(o, "blur", 0); l.home = o.optInt("home"); l.aod = o.optInt("aod");
             l.rot = f(o, "rot", 0); l.fade = f(o, "fade", 0); l.split = o.optBoolean("split"); l.place = o.optInt("place"); l.line = o.optInt("line");
             l.back = o.optInt("back"); l.b1 = o.optInt("b1", l.b1); l.b2 = o.optInt("b2", l.b2);
+            l.ob = o.optInt("ob", -1); l.o1 = o.optInt("o1"); l.o2 = o.optInt("o2");
         } catch (JSONException e) { android.util.Log.w("Bloom", "bad look", e); }
         return l;
     }

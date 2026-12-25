@@ -15,6 +15,9 @@ import java.io.InputStream;
 final class Pack {
     static final String[] PARTS = {"p", "b", "m", "d"};
     final Bitmap[] part = new Bitmap[4];
+    boolean small;
+    /** Previews this narrow get by with half the pixels. */
+    static boolean small(int screenW) { return screenW < 560; }
 
     static boolean mine(String id) { return id.startsWith("u_"); }
     static File dir(Context c, String id) { return new File(c.getFilesDir(), "walls/" + id); }
@@ -25,12 +28,13 @@ final class Pack {
 
     static Pack load(Context c, String id, int screenW) {
         Pack p = new Pack();
+        p.small = small(screenW);
         try {
             for (int i = 0; i < 4; i++) {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 o.inScaled = false;
-                if (i == 0 && screenW < 560) o.inSampleSize = 2;
+                if (i == 0 && p.small) o.inSampleSize = 2;
                 try (InputStream s = open(c, id, PARTS[i])) { p.part[i] = BitmapFactory.decodeStream(s, null, o); }
                 if (p.part[i] == null) return null;
             }

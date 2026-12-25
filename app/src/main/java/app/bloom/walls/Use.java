@@ -34,16 +34,31 @@ final class Use {
         return true;
     }
 
-    /** Two choices; the editor adds saving. */
-    Use ask(boolean save) {
+    /** Two choices. */
+    Use ask() {
         LinearLayout p = open(a, root);
         sheet = (FrameLayout) p.getParent();
         sheet.setOnClickListener(v -> close());
         p.addView(Ui.text(a, "Use " + (k.name.isEmpty() ? "this" : k.name), 22, Ui.Type.bold, 0xFFFFFFFF));
-        option(p, "Everywhere", "Always-on, lock and home", true, () -> { P.set(P.LOOK, k.json()); P.set(P.ON, true); AodService.sync(a); wallpaper(); });
-        option(p, "Wallpaper only", "Lock and home", false, () -> { P.set(P.LOOK, k.json()); wallpaper(); });
-        if (save) option(p, "Save for later", "Keeps it under Mine", false, () -> save(true));
+        option(p, "Everywhere", "Always-on, lock and home", true, this::everywhere);
+        option(p, "Wallpaper only", "Lock and home", false, () -> wallpaper(false));
         return this;
+    }
+
+    void everywhere() { P.set(P.LOOK, k.json()); P.set(P.ON, true); AodService.sync(a); set(false); }
+
+    /** With only the home screen wanted, always-on and the lock scene keep the photos they have. */
+    void wallpaper(boolean home) {
+        Look l = k.copy();
+        l.ob = -1;
+        if (home && BloomWallpaper.active(a)) {
+            Look now = P.look();
+            l.pack[Look.AOD] = now.pack[Look.AOD]; l.pack[Look.LOCK] = now.pack[Look.LOCK];
+            boolean kept = now.ob >= 0;
+            l.ob = kept ? now.ob : now.back; l.o1 = kept ? now.o1 : now.b1; l.o2 = kept ? now.o2 : now.b2;
+        }
+        P.set(P.LOOK, l.json());
+        set(home);
     }
 
     /** A glass sheet that rises from the bottom. */
@@ -83,19 +98,32 @@ final class Use {
 
     private void say(String s) { Toast.makeText(a, s, Toast.LENGTH_SHORT).show(); }
 
-    void save(boolean say) {
+    /** Own designs are kept under Create, so one in use can always be found again. */
+    private void keep() {
+        boolean own = a instanceof Maker;
+        for (String p : k.pack) own |= Pack.mine(p);
+        if (!own) return;
         if (!k.id.startsWith("m_")) { k.id = "m_" + Long.toString(System.currentTimeMillis(), 36); if (k.name.isEmpty()) k.name = "My Bloom"; }
         Look l = k.copy();
-        new Thread(() -> { Catalog.save(a.getApplicationContext(), l); if (say) h.post(() -> say("Saved to Mine")); }).start();
+        new Thread(() -> Catalog.save(a.getApplicationContext(), l)).start();
     }
 
-    /** Own photos are kept under Mine as well, so a design in use can always be found again. */
-    private void keep() { for (String p : k.pack) if (Pack.mine(p)) { save(false); return; } }
+    /** From Android 14 a lock screen can have a wallpaper of its own, which then has to be asked for again. */
+    private boolean apart() {
+        if (android.os.Build.VERSION.SDK_INT < 34) return false;
+        try {
+            WallpaperManager m = WallpaperManager.getInstance(a);
+            if (m.getWallpaperId(WallpaperManager.FLAG_LOCK) < 0) return false;
+            android.app.WallpaperInfo i = m.getWallpaperInfo(WallpaperManager.FLAG_LOCK);
+            return i == null || !i.getPackageName().equals(a.getPackageName());
+        } catch (RuntimeException e) { return false; }
+    }
 
     @SuppressWarnings("deprecation")
-    private void wallpaper() {
+    private void set(boolean home) {
         keep();
-        if (BloomWallpaper.active(a)) { BloomWallpaper.changed(); finished(a); return; }
+        if (BloomWallpaper.active(a) && (home || !apart())) { BloomWallpaper.changed(); finished(a); return; }
+        if (home) say("If your phone asks, choose Home screen");
         try { a.startActivityForResult(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(a, BloomWallpaper.class)), CODE); }
         catch (RuntimeException e) {
             try { a.startActivityForResult(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER), CODE); }
@@ -106,19 +134,18 @@ final class Use {
     static void result(Activity a) { if (BloomWallpaper.active(a)) finished(a); }
 
     private static void finished(Activity a) {
-        if (P.on() && !Setup.ready(a)) a.startActivity(new Intent(a, MainActivity.class).putExtra(MainActivity.PAGE, 2).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-        else Toast.makeText(a, "Bloom is set", Toast.LENGTH_SHORT).show();
-        if (a instanceof Studio) a.finish();
+        if (P.on() && !Setup.ready(a)) a.startActivity(new Intent(a, MainActivity.class).putExtra(MainActivity.PAGE, 1).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        else Toast.makeText(a, "Wallpaper is set", Toast.LENGTH_SHORT).show();
+        if (a instanceof Maker) a.finish();
     }
 
     void photo() {
-        keep();
         int w = a.getResources().getDisplayMetrics().widthPixels, hh = root.getHeight();
         Look l = k.copy();
         new Thread(() -> {
             Bitmap b = Painter.still(a.getApplicationContext(), l, Look.LOCK, w, hh, 0, 0, false);
             boolean ok = false;
-            if (b != null) try { WallpaperManager.getInstance(a).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK); ok = true; } catch (java.io.IOException | RuntimeException e) { android.util.Log.w("Bloom", "lock photo", e); }
+            if (b != null) try { if (android.os.Build.VERSION.SDK_INT >= 24) WallpaperManager.getInstance(a).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK); else WallpaperManager.getInstance(a).setBitmap(b); ok = true; } catch (java.io.IOException | RuntimeException e) { android.util.Log.w("Bloom", "lock photo", e); }
             boolean y = ok;
             h.post(() -> say(y ? "Lock photo set" : "This phone did not accept the photo"));
         }).start();
