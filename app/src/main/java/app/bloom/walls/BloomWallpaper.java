@@ -1,0 +1,124 @@
+package app.bloom.walls;
+
+import android.app.KeyguardManager;
+import android.app.WallpaperColors;
+import android.app.WallpaperInfo;
+import android.app.WallpaperManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.service.wallpaper.WallpaperService;
+import android.view.SurfaceHolder;
+import java.util.ArrayList;
+
+/** The live wallpaper: the lock scene while the phone is locked, the home scene once it is open, and the move between them. */
+public class BloomWallpaper extends WallpaperService {
+    private static final ArrayList<Scene> all = new ArrayList<>();
+
+    /** The design or a setting changed: every running copy takes it over at once. */
+    static void changed() { for (Scene s : all) s.reload(); }
+
+    /** Whether Bloom is the phone's wallpaper now. */
+    static boolean active(Context c) {
+        try {
+            WallpaperInfo i = WallpaperManager.getInstance(c).getWallpaperInfo();
+            return i != null && c.getPackageName().equals(i.getPackageName());
+        } catch (RuntimeException e) { return false; }
+    }
+
+    @Override public Engine onCreateEngine() { return new Scene(); }
+
+    private final class Scene extends Engine {
+        private Stage stage;
+        private KeyguardManager km;
+        private PowerManager pm;
+        private boolean registered;
+        private WallpaperColors colors;
+        private final Handler h = new Handler(Looper.getMainLooper());
+
+        private final BroadcastReceiver rx = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                String a = String.valueOf(i.getAction());
+                switch (a) {
+                    // The next time the screen lights, the scene opens up from the dark one.
+                    case Intent.ACTION_SCREEN_OFF: stage.scene(Look.AOD, false); break;
+                    case Intent.ACTION_USER_PRESENT: stage.scene(Look.HOME, !AodActivity.handed()); break;
+                    case Intent.ACTION_SCREEN_ON: settle(true); break;
+                    case PowerManager.ACTION_POWER_SAVE_MODE_CHANGED: saver(); break;
+                    default: stage.refresh();
+                }
+            }
+        };
+
+        @Override public void onCreate(SurfaceHolder sh) {
+            super.onCreate(sh);
+            sh.setFormat(PixelFormat.RGBA_8888);
+            setOffsetNotificationsEnabled(true);
+            km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+            pm = (PowerManager) getSystemService(POWER_SERVICE);
+            stage = new Stage(BloomWallpaper.this);
+            if (P.b(P.LOW, false)) low(); else stage.onSlow = () -> { P.set(P.LOW, true); low(); };
+            stage.scene(isPreview() || !km.isKeyguardLocked() ? Look.HOME : Look.LOCK, false);
+            all.add(this);
+            IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+            for (String s : new String[]{Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT, Intent.ACTION_TIME_TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+                    Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED}) f.addAction(s);
+            registerReceiver(rx, f);
+            registered = true;
+            reload();
+        }
+
+        private void low() { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); float k = Math.min(.75f, 810f / m.widthPixels); try { getSurfaceHolder().setFixedSize((int) (getDesiredMinimumWidth() > 0 ? m.widthPixels * k : m.widthPixels), (int) (m.heightPixels * k)); } catch (RuntimeException ignored) { } }
+
+        void reload() {
+            stage.noLockClock = !P.b(P.SYS_CLOCK, true);
+            stage.look(P.look());
+            saver();
+            colors = null;
+            if (Build.VERSION.SDK_INT >= 27) h.post(this::notifyColorsChanged);
+        }
+
+        private void saver() { stage.still(pm.isPowerSaveMode() || !P.b(P.MOTION, true)); }
+
+        private void settle(boolean animate) {
+            if (isPreview()) return;
+            stage.scene(!pm.isInteractive() ? Look.AOD : km.isKeyguardLocked() ? Look.LOCK : Look.HOME, animate && !AodActivity.handed());
+        }
+
+        @Override public Bundle onCommand(String a, int x, int y, int z, Bundle e, boolean r) {
+            if ("android.wallpaper.keyguardgoingaway".equals(a)) stage.scene(Look.HOME, !AodActivity.handed());
+            else if ("android.wallpaper.wakingup".equals(a)) settle(true);
+            return super.onCommand(a, x, y, z, e, r);
+        }
+
+        @Override public void onVisibilityChanged(boolean v) { if (v) settle(true); stage.visible(v); }
+        @Override public void onOffsetsChanged(float x, float y, float sx, float sy, int px, int py) { if (sx > 0 && sx < 1) stage.page((x - .5f) * .7f); }
+        @Override public void onSurfaceChanged(SurfaceHolder s, int f, int w, int hh) { super.onSurfaceChanged(s, f, w, hh); stage.attach(s.getSurface(), w, hh); }
+        @Override public void onSurfaceRedrawNeeded(SurfaceHolder s) { stage.drawNow(); }
+        @Override public void onSurfaceDestroyed(SurfaceHolder s) { stage.detach(); super.onSurfaceDestroyed(s); }
+
+        @Override public WallpaperColors onComputeColors() {
+            if (Build.VERSION.SDK_INT < 27) return null;
+            if (colors == null) {
+                Bitmap b = Catalog.thumb(BloomWallpaper.this, P.look().pack[Look.HOME]);
+                if (b != null) colors = WallpaperColors.fromBitmap(b);
+            }
+            return colors;
+        }
+
+        @Override public void onDestroy() {
+            all.remove(this);
+            if (registered) { registered = false; unregisterReceiver(rx); }
+            stage.close();
+            super.onDestroy();
+        }
+    }
+}

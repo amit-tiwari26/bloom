@@ -1,0 +1,276 @@
+package app.bloom.walls;
+
+import android.content.Context;
+import android.opengl.GLES20;
+import android.os.Handler;
+import android.os.HandlerThread;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Choreographer;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * A live scene on any surface: the wallpaper, the lock screen, the editor and the gallery all use this one class, so what
+ * is previewed is exactly what is applied. It owns a drawing thread and draws only when something moves: a still phone
+ * costs one frame a minute.
+ */
+final class Stage implements Choreographer.FrameCallback {
+    interface Slow { void slow(); }
+
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "bloom-io"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
+
+    private final Context c;
+    private final HandlerThread th;
+    final Handler h;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private Egl egl;
+    private Painter painter;
+    private Motion motion;
+    private Choreographer cho;
+
+    private int w, hh;
+    private boolean surface, visible, posted, dirty, artStale, dead;
+    private Look look, wanted;
+    private final HashMap<String, Painter.Tex> tex = new HashMap<>();
+    private final HashSet<String> loading = new HashSet<>();
+
+    private int scene = Look.LOCK;
+    private float[] cur, from;
+    private String fromPack, shown;
+    private float t = 1, dur = 1;
+    private float tx, ty, vx, vy, gx, gy, page, dolly;
+    private long last, lastDraw, t0 = SystemClock.uptimeMillis();
+    private int slowRun, fastRun;
+
+    /** Sways gently by itself: for the gallery, and on phones with no motion sensor at all. */
+    volatile boolean sway;
+    volatile boolean still;
+    /** The phone draws its own clock on its lock screen and the user does not want two. */
+    volatile boolean noLockClock;
+    Slow onSlow;
+    /** Called on the main thread after the first real frame. */
+    Runnable onReady;
+
+    Stage(Context c) {
+        this.c = c.getApplicationContext();
+        th = new HandlerThread("bloom-gl", android.os.Process.THREAD_PRIORITY_DISPLAY);
+        th.start();
+        h = new Handler(th.getLooper());
+        h.post(() -> {
+            cho = Choreographer.getInstance();
+            motion = new Motion(this.c, h, (x, y) -> { gx = x; gy = y; kick(); });
+            try { egl = new Egl(); painter = new Painter(this.c); }
+            catch (RuntimeException e) { android.util.Log.e("Bloom", "graphics failed", e); egl = null; }
+        });
+    }
+
+    void attach(Object win, int w, int hh) {
+        h.post(() -> {
+            if (dead || egl == null) return;
+            this.w = w; this.hh = hh;
+            surface = egl.window(win);
+            GLES20.glDisable(GLES20.GL_BLEND);
+            dirty = true;
+            now();
+        });
+    }
+
+    void resize(int w, int hh) { h.post(() -> { this.w = w; this.hh = hh; dirty = true; now(); }); }
+
+    /** Waits until the drawing thread has let go of the surface, because Android destroys it right after. */
+    void detach() { sync(() -> { surface = false; if (egl != null) egl.buffer(1, 1); }); }
+
+    /** Draws before returning, when Android asks for a frame at once. */
+    void drawNow() { sync(() -> { dirty = true; now(); }); }
+
+    private void sync(Runnable r) {
+        CountDownLatch l = new CountDownLatch(1);
+        if (!h.post(() -> { try { r.run(); } finally { l.countDown(); } })) return;
+        try { l.await(600, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+
+    void close() {
+        h.post(() -> {
+            dead = true; surface = visible = false;
+            if (motion != null) motion.run(false);
+            h.removeCallbacksAndMessages(null);
+            if (cho != null) cho.removeFrameCallback(this);
+            if (egl != null) egl.close();
+            th.quitSafely();
+        });
+    }
+
+    void look(Look l) { Look k = l.copy(); h.post(() -> { wanted = k; settle(); }); }
+
+    /** The new design takes over once its photo is ready; until then the old one stays, so there is never a black frame. */
+    private void settle() {
+        if (dead || egl == null || wanted == null) return;
+        String need = wanted.pack[scene];
+        if (tex.containsKey(need)) {
+            boolean same = look != null && look.pack[scene].equals(need);
+            Look old = look;
+            look = wanted;
+            if (old == null || cur == null) { cur = Painter.scene(look, scene); shown = need; t = 1; }
+            else if (!same) move(old.pack[scene], 850);
+            else if (t >= 1) cur = Painter.scene(look, scene);
+            else from = from == null ? cur.clone() : from;
+            dirty = true; kick();
+            if (old == null && onReady != null) ui.post(onReady);
+        }
+        fetch(need);
+        for (String s : wanted.pack) fetch(s);
+        // Photos no scene needs any more.
+        HashSet<String> keep = new HashSet<>(java.util.Arrays.asList(wanted.pack));
+        if (look != null) keep.addAll(java.util.Arrays.asList(look.pack));
+        if (t < 1 && fromPack != null) keep.add(fromPack);
+        java.util.Iterator<Painter.Tex> i = tex.values().iterator();
+        while (i.hasNext()) { Painter.Tex x = i.next(); if (!keep.contains(x.id)) { x.free(); i.remove(); } }
+    }
+
+    private void fetch(String id) {
+        if (id.isEmpty() || tex.containsKey(id) || !loading.add(id)) return;
+        int sw = w > 0 ? w : c.getResources().getDisplayMetrics().widthPixels;
+        IO.execute(() -> {
+            Pack p = Pack.load(c, id, sw);
+            if (!h.post(() -> {
+                loading.remove(id);
+                if (p == null) return;
+                if (!dead && egl != null) { tex.put(id, painter.upload(id, p)); settle(); }
+                p.recycle();
+            }) && p != null) p.recycle();
+        });
+    }
+
+    void scene(int s, boolean animate) {
+        h.post(() -> {
+            if (s == scene && t >= 1) return;
+            if (s == scene) return;
+            String was = look == null ? null : look.pack[scene];
+            int old = scene;
+            scene = s;
+            if (look == null || cur == null) return;
+            if (!animate) { t = 1; cur = Painter.scene(look, s); shown = look.pack[s]; dirty = true; kick(); settle(); return; }
+            move(was, s == Look.AOD ? 620 : old == Look.AOD ? 900 : 760);
+        });
+    }
+
+    private void move(String was, float ms) {
+        from = cur.clone();
+        fromPack = was;
+        dur = ms;
+        t = 0;
+        dirty = true;
+        kick();
+    }
+
+    int scene() { return scene; }
+
+    void visible(boolean v) {
+        h.post(() -> {
+            if (dead) return;
+            visible = v;
+            sensors();
+            h.removeCallbacks(minute);
+            if (v) { last = 0; dirty = true; artStale = true; minute.run(); }
+        });
+    }
+
+    private void sensors() {
+        if (motion == null) return;
+        if (!motion.possible() && !still) sway = true;
+        motion.run(visible && !still && look != null && look.tilt > 0 && scene != Look.AOD);
+        if (still) { gx = gy = 0; }
+    }
+
+    /** Battery saver and "motion off". */
+    void still(boolean s) { h.post(() -> { still = s; sensors(); kick(); }); }
+
+    void page(float x) { h.post(() -> { if (page != x) { page = x; dirty = true; kick(); } }); }
+
+    /** A finger on the preview tilts the scene too. */
+    void push(float x, float y) { h.post(() -> { gx = x; gy = y; kick(); }); }
+
+    void refresh() { h.post(() -> { artStale = true; dirty = true; kick(); }); }
+
+    private final Runnable minute = new Runnable() {
+        @Override public void run() {
+            if (!visible) return;
+            dirty = true; kick();
+            h.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000 + 30);
+        }
+    };
+
+    private void kick() { if (!posted && surface && visible && cho != null) { posted = true; cho.postFrameCallback(this); } }
+
+    private boolean alive() { return look != null && look.fx > 0 && !still && scene != Look.AOD || sway && !still && scene != Look.AOD; }
+
+    @Override public void doFrame(long ns) {
+        posted = false;
+        if (!surface || !visible || look == null) return;
+        long now = SystemClock.uptimeMillis();
+        float dt = last == 0 ? .016f : Math.min(.05f, (now - last) / 1000f);
+        last = now;
+        if (sway && !still) { float s = (now - t0) / 1000f; gx = (float) Math.sin(s * .9) * .75f; gy = (float) Math.cos(s * .7) * .45f; }
+        // On the always-on scene the picture wanders a few pixels every minute, so nothing burns into the screen.
+        double min = System.currentTimeMillis() / 60_000 % 1440;
+        float wx = scene == Look.AOD ? (float) Math.sin(min * 1.7) * .4f : gx + page, wy = scene == Look.AOD ? (float) Math.cos(min * 1.1) * .4f : gy;
+        // A soft spring: follows the hand closely, never jitters with the sensor.
+        float k = 1 - (float) Math.exp(-dt * 11);
+        vx += (wx - vx) * k; vy += (wy - vy) * k;
+        float ox = tx, oy = ty;
+        tx += (vx - tx) * k; ty += (vy - ty) * k;
+        boolean moving = Math.abs(tx - ox) + Math.abs(ty - oy) > .0006f || Math.abs(wx - tx) + Math.abs(wy - ty) > .012f;
+        boolean anim = t < 1, fx = alive();
+        boolean draw = dirty || anim || moving || fx && now - lastDraw >= 30;
+        if (anim) t = Math.min(1, t + dt * 1000 / dur);
+        if (draw) { render(); lastDraw = now; if (anim && t >= 1) { shown = look.pack[scene]; sensors(); settle(); dirty = true; } }
+        if (moving || anim || fx || dirty) kick(); else last = 0;
+    }
+
+    private void now() { if (surface && look != null) render(); }
+
+    private void render() {
+        dirty = false;
+        long a = System.nanoTime();
+        painter.prepare(look, w, hh, artStale);
+        artStale = false;
+        float time = (SystemClock.uptimeMillis() - t0) / 1000f % 600f;
+        GLES20.glViewport(0, 0, w, hh);
+        float[] to = Painter.scene(look, scene);
+        if (noLockClock && scene == Look.LOCK) to[Painter.CA] = 0;
+        Painter.Tex now = tex.get(look.pack[scene]), old = t < 1 && fromPack != null ? tex.get(fromPack) : null;
+        if (now == null) { now = old != null ? old : tex.get(shown == null ? "" : shown); if (now == null) { settle(); return; } }
+        if (t < 1 && from != null) {
+            float e = 1 - (float) Math.pow(1 - t, 3.2), z = (float) Math.sin(Math.PI * Math.min(1, t * 1.15f)) * (1 - t);
+            for (int i = 0; i < to.length; i++) cur[i] = from[i] + (to[i] - from[i]) * e;
+            dolly = z * .20f;
+            if (old != null && old != now) {
+                GLES20.glDisable(GLES20.GL_BLEND);
+                painter.draw(look, old, cur, tx, ty, dolly, 1, time, w, hh, true);
+                GLES20.glEnable(GLES20.GL_BLEND);
+                GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+                painter.draw(look, now, cur, tx, ty, -dolly * .6f, e * .999f, time, w, hh, true);
+                GLES20.glDisable(GLES20.GL_BLEND);
+                egl.swap();
+                return;
+            }
+        } else { cur = to; dolly = 0; }
+        painter.draw(look, now, cur, tx, ty, dolly, 1, time, w, hh, true);
+        if (!egl.swap()) { surface = false; return; }
+        measure((System.nanoTime() - a) / 1e6f);
+    }
+
+    /** On a phone whose graphics cannot keep up, ask once for a slightly smaller surface instead of stuttering. */
+    private void measure(float ms) {
+        if (ms > 21) slowRun++; else if (++fastRun > 120) { slowRun = fastRun = 0; }
+        if (slowRun > 45 && onSlow != null) { Slow s = onSlow; onSlow = null; ui.post(s::slow); }
+    }
+
+    /** Where the digits are on the screen now, for dragging them: centre and half size, 0..1. */
+    float[] digits() { ClockArt a = painter == null ? null : painter.art; return a == null ? new float[]{.5f, .2f, .3f, .06f} : new float[]{a.cx, a.cy, a.hw, a.hh}; }
+}
