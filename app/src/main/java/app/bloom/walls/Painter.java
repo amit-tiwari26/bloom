@@ -113,6 +113,24 @@ final class Painter {
     private void i(String n, int v) { GLES20.glUniform1i(at(n), v); }
     private void col(String n, int v) { GLES20.glUniform4f(at(n), (v >> 16 & 255) / 255f, (v >> 8 & 255) / 255f, (v & 255) / 255f, 1); }
 
+    private static float light(int c) { return ((c >> 16 & 255) * .299f + (c >> 8 & 255) * .587f + (c & 255) * .114f) / 255; }
+    private static int top(int c) { return Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)); }
+    private static int mix(int a, int b, float k) {
+        int r = 0xFF;
+        for (int i = 16; i >= 0; i -= 8) r = r << 8 | Math.round((a >> i & 255) + ((b >> i & 255) - (a >> i & 255)) * k);
+        return r;
+    }
+
+    /** The colour a digit takes on the dark scene: black ink would vanish there, so it borrows the backdrop's colour or its partner's. */
+    static int lit(int c, int other, Look l) {
+        if (light(c) >= .28f) return c;
+        if (top(c) < 90) c = l.back >= 2 && top(l.b1) >= 90 ? l.b1 : top(other) >= 90 ? other : 0xFFFFFFFF;
+        float k = Math.max(1, 242f / top(c));
+        c = 0xFF << 24 | Math.min(255, (int) ((c >> 16 & 255) * k)) << 16 | Math.min(255, (int) ((c >> 8 & 255) * k)) << 8 | Math.min(255, (int) ((c & 255) * k));
+        while (light(c) < .28f) c = mix(c, 0xFFFFFFFF, .06f);
+        return c;
+    }
+
     Tex upload(String id, Pack p) {
         Tex t = new Tex();
         t.id = id;
@@ -163,7 +181,7 @@ final class Painter {
         i("uClock", on ? 1 : 0);
         // Neon and outline spill past the digits, so they need to know whether anything stands in front of the subject.
         f("uGlow", l.depth == 0 ? 2 : l.depth == 1 ? 0 : 1);
-        col("uC1", l.c1); col("uC2", l.c2);
+        col("uC1", mix(l.c1, lit(l.c1, l.c2, l), p[DARK])); col("uC2", mix(l.c2, lit(l.c2, l.c1, l), p[DARK]));
         if (on) {
             float s = p[CS] * (.86f + .14f * p[CA]), x = p[CX] + tx * l.tilt * .012f, y = p[CY] + ty * l.tilt * .01f * as;
             GLES20.glUniform4f(at("uCr"), x + (art.left - art.cx) * s, y + (art.top - art.cy) * s, (art.right - art.left) * s, (art.bottom - art.top) * s);
