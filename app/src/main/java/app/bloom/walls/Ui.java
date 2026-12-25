@@ -44,6 +44,16 @@ final class Ui {
         int accent = 0xFFE6DEFF;
         static int ink(float a) { return Pen.alpha(s.ink, a); }
     }
+    /** A rounded patch in the colour of the wallpaper on show, always the present one. */
+    static final class Lit extends android.graphics.drawable.Drawable {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float r;
+        Lit(float r) { this.r = r; }
+        @Override public void draw(Canvas c) { p.setColor(Skin.s.accent); android.graphics.Rect b = getBounds(); c.drawRoundRect(new RectF(b), r, r, p); }
+        @Override public void setAlpha(int a) { }
+        @Override public void setColorFilter(android.graphics.ColorFilter f) { }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
     static final class Pen {
         static int alpha(int c, float a) { return (c & 0xFFFFFF) | Math.round(255 * Math.max(0, Math.min(1, a))) << 24; }
         static int mix(int a, int b, float t) {
@@ -433,7 +443,7 @@ final class Ui {
         t.setMinHeight(dp(40));
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
         g.setCornerRadius(dp(20)); g.setColor(on ? Skin.s.accent : 0x1AFFFFFF);
-        t.setBackground(g);
+        t.setBackground(on ? new Lit(dp(20)) : g);
         t.setSelected(on);
         t.setOnClickListener(v -> { tap(v); r.run(); });
         squish(t);

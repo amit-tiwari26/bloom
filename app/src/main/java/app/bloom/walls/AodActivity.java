@@ -75,7 +75,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         // turned on, so nothing else is seen in between. Phones that do not take it that way get the usual order.
         boolean early = Build.VERSION.SDK_INT >= 27 && !preview && !pm.isInteractive();
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(!early); }
-        if (early) { h.postDelayed(this::wake, 220); h.postDelayed(() -> { if (!pm.isInteractive() && !isFinishing()) { App.log("usual order"); setTurnScreenOn(true); wake(); } }, 700); }
+        if (early) { h.postDelayed(this::wake, 220); h.postDelayed(() -> { if (!pm.isInteractive() && !isFinishing()) { App.log("usual order"); if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true); wake(); } }, 700); }
         w.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | (early ? 0 : WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
                 | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (App.simulateHidden() && Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); w.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED); }
@@ -89,7 +89,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         TextView hint = Ui.text(this, "Swipe up", 14, Ui.Type.medium, 0xCCFFFFFF);
         hint.setShadowLayer(12, 0, 1, 0x99000000);
         extras.addView(hint, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 44));
-        if (getPackageManager().hasSystemFeature("android.hardware.camera.flash")) extras.addView(new Ui.Round(this, 0, "Torch", this::torch), at(Gravity.BOTTOM | Gravity.START, 34, 74));
+        if (Build.VERSION.SDK_INT >= 23 && getPackageManager().hasSystemFeature("android.hardware.camera.flash")) extras.addView(new Ui.Round(this, 0, "Torch", this::torch), at(Gravity.BOTTOM | Gravity.START, 34, 74));
         extras.addView(new Ui.Round(this, 1, "Camera", this::camera), at(Gravity.BOTTOM | Gravity.END, 34, 74));
         root.addView(extras, new FrameLayout.LayoutParams(-1, -1));
         veil = new View(this);
@@ -100,7 +100,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         touch = new Touch(this);
         root.addView(touch, 1, new FrameLayout.LayoutParams(-1, -1));
         root.setOnTouchListener(new Swipe());
-        live.stage.onReady = () -> { ready = true; veil.animate().alpha(0).setDuration(150).start(); drain(); };
+        live.stage.onReady = () -> { ready = true; App.log("first picture"); veil.animate().alpha(0).setDuration(90).start(); wake(); drain(); };
         h.postDelayed(() -> veil.animate().alpha(0).setDuration(300).start(), 1500);
         begin();
     }
@@ -126,7 +126,7 @@ public class AodActivity extends Activity implements SensorEventListener {
     @SuppressWarnings("deprecation")
     private void wake() {
         if (pm.isInteractive() || isFinishing()) return;
-        try { pm.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "bloom:light").acquire(1500); } catch (RuntimeException e) { setTurnScreenOn(true); }
+        try { pm.newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP, "bloom:light").acquire(1500); } catch (RuntimeException e) { if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true); }
     }
 
     /** Really on the screen, as opposed to created and stopped. */
@@ -216,7 +216,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         brightness(-1);
         live.stage.scene(Look.HOME, true);
         // The phone is usable from here on: the last bit of the movement plays while the icons already fade in.
-        h.postDelayed(this::leaveSoft, BloomWallpaper.active(this) ? 230 : 140);
+        h.postDelayed(this::leaveSoft, BloomWallpaper.active(this) ? 150 : 110);
     }
 
     @SuppressWarnings("deprecation")
@@ -239,6 +239,11 @@ public class AodActivity extends Activity implements SensorEventListener {
             bright(true, 0);
             live.stage.scene(Look.LOCK, true);
         }
+        if (Build.VERSION.SDK_INT < 26) { // older phones: the window asks, and the service hears when the phone is open
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
+            if (!km.isKeyguardSecure()) unlocked(); else leave();
+            return;
+        }
         km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override public void onDismissSucceeded() { unlocked(); }
             @Override public void onDismissCancelled() { asked = false; if (P.direct()) toAod(); else touched(); }
@@ -247,6 +252,7 @@ public class AodActivity extends Activity implements SensorEventListener {
     }
 
     private void torch() {
+        if (Build.VERSION.SDK_INT < 23) return;
         try {
             CameraManager m = (CameraManager) getSystemService(CAMERA_SERVICE);
             for (String id : m.getCameraIdList()) if (Boolean.TRUE.equals(m.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { m.setTorchMode(id, !torch); torch = !torch; break; }

@@ -32,6 +32,12 @@ final class Fonts {
         Typeface t = cache.get(k);
         if (t != null) return t;
         try {
+            if (android.os.Build.VERSION.SDK_INT < 26) { // these phones know no in-between weights, so there is a plain and a bold one
+                t = Typeface.createFromAsset(c.getAssets(), "fonts/" + f.id + ".ttf");
+                if (w >= 600) t = Typeface.create(t, Typeface.BOLD);
+                cache.put(k, t);
+                return t;
+            }
             Typeface.Builder b = new Typeface.Builder(c.getAssets(), "fonts/" + f.id + ".ttf");
             if (w > 0) b.setFontVariationSettings("'wght' " + w);
             t = b.build();

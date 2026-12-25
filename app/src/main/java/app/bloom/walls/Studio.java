@@ -31,9 +31,9 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Random;
 
-/** One design at full size and alive: look at it, change anything, use it. */
+/** Every option there is, on the design at full size. Opened from the editor, and hands the design back to it. */
 public class Studio extends Activity {
-    static final String LOOK = "look", EDIT = "edit";
+    static final String LOOK = "look";
     static final String[] MATERIAL = {"Solid", "Liquid glass", "Frosted", "Neon", "Outline", "Chrome", "Clay", "Prism"};
     private static final String[] TABS = {"Style", "Font", "Colour", "More"};
 
@@ -42,13 +42,11 @@ public class Studio extends Activity {
     private FrameLayout root;
     private LinearLayout sheet, body;
 
-    private Use use;
     /** Which part of More is open, or none. */
     private int sub = -1;
     private static final String[] MORE = {"Size", "Material", "Depth", "Motion", "Photos", "Text"};
     private Ui.Seg scenes;
     private int tab, scene = Look.LOCK, slot, height;
-    private boolean open;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -65,13 +63,12 @@ public class Studio extends Activity {
 
         FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-2, -2);
         q.setMargins(Ui.dp(14), Ui.dp(44), 0, 0);
-        root.addView(new Ui.Round(this, 4, "Back", this::finish), q);
+        root.addView(new Ui.Round(this, 4, "Back", this::done), q);
 
         sheet = Ui.col(this);
         root.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
         MainActivity.edge(this);
-        open = getIntent().getBooleanExtra(EDIT, false);
         new Thread(() -> { Bitmap x = Catalog.thumb(getApplicationContext(), k.pack[Look.LOCK]); h.post(() -> { if (!isDestroyed()) { int was = Ui.Skin.s.accent; Glass.look(this, x, false); if (was != Ui.Skin.s.accent) panel(); } }); }).start();
         panel();
     }
@@ -82,7 +79,10 @@ public class Studio extends Activity {
     @Override protected void onDestroy() { io.shutdownNow(); live.close(); super.onDestroy(); }
     @SuppressWarnings("deprecation")
     @SuppressLint("MissingSuperCall")
-    @Override public void onBackPressed() { if (use != null && use.close()) use = null; else if (open && tab == 3 && sub >= 0) { sub = -1; fill(); } else if (open && !getIntent().getBooleanExtra(EDIT, false)) { open = false; panel(); } else finish(); }
+    @Override public void onBackPressed() { if (tab == 3 && sub >= 0) { sub = -1; fill(); } else done(); }
+
+    /** Leaving keeps what was changed. */
+    private void done() { setResult(RESULT_OK, new Intent().putExtra(LOOK, k.json())); finish(); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); }
 
     private void push() { live.stage.look(k); }
 
@@ -91,20 +91,6 @@ public class Studio extends Activity {
     private void panel() {
         sheet.removeAllViews();
         FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) sheet.getLayoutParams();
-        if (!open) {
-            at.setMargins(0, 0, 0, 0);
-            sheet.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xD9000000, 0x8C000000, 0x00000000}));
-            sheet.setPadding(Ui.dp(24), Ui.dp(100), Ui.dp(20), Ui.dp(44));
-            LinearLayout r = Ui.row(this);
-            TextView n = Ui.text(this, k.name.isEmpty() ? "My Bloom" : k.name, 28, Ui.Type.bold, 0xFFFFFFFF);
-            n.setMaxLines(1);
-            r.addView(n, Ui.lp(0, -2, 1));
-            r.addView(new Ui.Round(this, 6, "Edit", () -> { open = true; panel(); }));
-            r.addView(go(), gap());
-            sheet.addView(seg(), Ui.lp(-1, -2, 0));
-            sheet.addView(r, Ui.top(r, 18));
-            return;
-        }
         at.setMargins(Ui.dp(10), 0, Ui.dp(10), Ui.dp(24));
         sheet.setBackground(null);
         sheet.setPadding(0, 0, 0, 0);
@@ -138,7 +124,7 @@ public class Studio extends Activity {
         return scenes;
     }
 
-    private View go() { Ui.Pane p = Ui.button(this, "Use", true, () -> use = new Use(this, root, k).ask(true)); p.rad = 27; p.setMinimumHeight(Ui.dp(54)); p.setMinimumWidth(Ui.dp(98)); return p; }
+    private View go() { Ui.Pane p = Ui.button(this, "Done", true, this::done); p.rad = 27; p.setMinimumHeight(Ui.dp(54)); p.setMinimumWidth(Ui.dp(98)); return p; }
     private static LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = Ui.lp(-2, -2, 0); p.leftMargin = Ui.dp(10); return p; }
 
     private void fill() {
@@ -257,8 +243,8 @@ public class Studio extends Activity {
             n.setGravity(Gravity.CENTER); n.setMaxLines(1);
             c.addView(a, Ui.lp(-1, Ui.dp(42), 0)); c.addView(n);
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-            d.setCornerRadius(Ui.dp(18)); d.setColor(on ? Ui.Skin.s.accent : 0x14FFFFFF);
-            c.setBackground(d);
+            d.setCornerRadius(Ui.dp(18)); d.setColor(0x14FFFFFF);
+            c.setBackground(on ? new Ui.Lit(Ui.dp(18)) : d);
             c.setContentDescription(f.name);
             c.setOnClickListener(v -> { Ui.tap(v); k.font = f.id; push(); fill(); });
             Ui.squish(c);
@@ -403,7 +389,6 @@ public class Studio extends Activity {
     @Override protected void onActivityResult(int r, int res, Intent d) {
         super.onActivityResult(r, res, d);
         if (r == 1 && res == RESULT_OK && d != null) { k.pack[slotPhoto] = d.getStringArrayListExtra(Photo.PACKS).get(0); push(); fill(); }
-        if (r == Use.CODE) Use.result(this);
     }
 
     private void lines() {
@@ -476,12 +461,12 @@ public class Studio extends Activity {
         @SuppressLint("ClickableViewAccessibility")
         @Override public boolean onTouch(View v, MotionEvent e) {
             float w = v.getWidth(), hh = v.getHeight();
-            if (open) z.onTouchEvent(e);
+            z.onTouchEvent(e);
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     x = e.getX(); y = e.getY(); two = false;
                     float[] d = live.stage.digits();
-                    on = open && Math.abs(x / w - d[0]) < d[2] + .06f && Math.abs(y / hh - d[1]) < d[3] + .04f;
+                    on = Math.abs(x / w - d[0]) < d[2] + .06f && Math.abs(y / hh - d[1]) < d[3] + .04f;
                     break;
                 case MotionEvent.ACTION_POINTER_DOWN: two = true; break;
                 case MotionEvent.ACTION_MOVE:
@@ -507,7 +492,7 @@ public class Studio extends Activity {
 
     /** A fresh combination that always reads well. */
     private void dice() {
-        if (rnd.nextInt(3) > 0) { int x = rnd.nextInt(Poster.NAMES.length); io.execute(() -> { Look l = k.copy(); pose(l, x); h.post(() -> { k = l; push(); if (open && tab > 0) fill(); }); }); return; }
+        if (rnd.nextInt(3) > 0) { int x = rnd.nextInt(Poster.NAMES.length); io.execute(() -> { Look l = k.copy(); pose(l, x); h.post(() -> { k = l; push(); if (tab > 0) fill(); }); }); return; }
         k.rot = 0; k.fade = 0; k.back = 0; k.split = false; k.place = 0; k.line = 0; k.x = .5f; k.y = .2f; k.above = 1; k.below = 0;
         k.font = Fonts.ALL[rnd.nextInt(Fonts.ALL.length)].id;
         k.weight = 300 + rnd.nextInt(6) * 100;
@@ -520,6 +505,6 @@ public class Studio extends Activity {
         k.stretch = rnd.nextInt(3) == 0 ? 1.5f : 1;
         k.alpha = 1;
         push();
-        if (open) fill();
+        fill();
     }
 }

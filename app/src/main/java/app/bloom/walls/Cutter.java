@@ -36,6 +36,7 @@ final class Cutter {
     static boolean possible() { return Build.VERSION.SDK_INT >= 24; }
 
     void run(Bitmap src, Busy busy, Done done) {
+        if (!possible()) { fail(new UnsupportedOperationException("Android " + Build.VERSION.SDK_INT), done); return; }
         try {
             if (!ready) { MlKit.initialize(c); ready = true; }
             if (seg == null) seg = SubjectSegmentation.getClient(new SubjectSegmenterOptions.Builder().enableForegroundConfidenceMask().build());

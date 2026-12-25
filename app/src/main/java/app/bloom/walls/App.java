@@ -26,5 +26,6 @@ public class App extends Application {
         P.init(this);
         Ui.init(this);
         Catalog.init(this);
+        Catalog.mend();
     }
 }

@@ -120,7 +120,14 @@ final class Glass {
         now = b;
         shader = new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         if (Build.VERSION.SDK_INT >= 33) shader.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
+        // Switches, sliders and tabs wear the same colour, so they are drawn again with the panes.
+        for (int i = panes.size() - 1; i >= 0; i--) if (panes.get(i) instanceof Wall) redraw(panes.get(i).getRootView());
         touch();
+    }
+
+    private static void redraw(View v) {
+        v.invalidate();
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) redraw(((android.view.ViewGroup) v).getChildAt(i));
     }
 
     /** The soft picture itself, for the theme picker. */

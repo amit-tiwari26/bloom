@@ -7,6 +7,7 @@
 | [VulcanSphere Alter Anime-style Self-portrait (AnimagineXL 4.0 + Flux.1 Kontext)](https://commons.wikimedia.org/wiki/File:VulcanSphere_Alter_Anime-style_Self-portrait_%28AnimagineXL_4.0_+_Flux.1_Kontext%29.webp) | VulcanSphere | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Frost, Crimson | Cropped, extended and cut out |
 | [Arch-tan](https://commons.wikimedia.org/wiki/File:Arch-tan.jpg) | Ravimo | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Root, Neon Hood | Cropped, extended and cut out |
 | [Pleroma-fox-tan-shy](https://commons.wikimedia.org/wiki/File:Pleroma-fox-tan-shy.png) | Pleroma Social | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Kitsune, Lantern | New moonlit background. The changed picture is under the same licence |
+| Skybound, Synthwave, Fire Peak, Liquid Chrome | amit-tiwari26 ([HDQWalls](https://hdqwalls.com)) | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Cropped and cut out |
 
 ## Everything else
 

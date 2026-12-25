@@ -23,24 +23,22 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
-/** Many pictures at once, or a whole ZIP of them: each is framed, given depth and a clock of its own, and kept under Mine. */
+/** Many pictures at once, or a whole ZIP of them: each is framed, given depth and a clock of its own, and kept under Create. */
 public class Batch extends Activity {
     private static final int MAX = 200, MAX_BYTES = 60 << 20;
     private TextView title, note, button;
     private GridLayout grid;
     private volatile boolean gone;
     private int made, failed;
-    /** The cutout tool did not come; the other pictures do not wait for it again. */
-    private boolean without;
+    private Build3D maker;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        maker = new Build3D(this, this::say);
         FrameLayout root = new FrameLayout(this);
         root.addView(new Glass.Wall(this), new FrameLayout.LayoutParams(-1, -1));
         Ui.Page pg = new Ui.Page(this);
@@ -142,21 +140,11 @@ public class Batch extends Activity {
         int n = made + failed + 1;
         say("Picture " + n + ": finding the subject");
         try {
-            float[] whole = mask(src);
-            if (whole == null) {
-                float[] far = Layers.depth(getApplicationContext(), src);
-                if (far != null) whole = Layers.scale(Layers.byDepth(src, far, -1), Layers.MW, Layers.MH, 1, 720, Math.max(64, Math.min(1440, Math.round(720f * src.getHeight() / src.getWidth()))));
-            }
-            Bitmap shot = Framing.auto(src, whole);
-            src.recycle();
-            float[] m = mask(shot);
-            say("Picture " + n + ": measuring depth");
-            float[] d = Layers.depth(getApplicationContext(), shot);
-            float[] k = m != null ? Layers.scale(m, 720, 1440, 1, Layers.MW, Layers.MH) : d != null ? Layers.byDepth(shot, d, -1) : new float[Layers.MW * Layers.MH];
-            String id = "u_" + Long.toString(System.currentTimeMillis(), 36);
+            Build3D.Made r = maker.make(src, false, null);
             if (gone) return;
-            if (!Layers.write(getApplicationContext(), id, shot, k, d != null ? d : Layers.flat())) { failed++; return; }
-            Look l = style(id, shot, n, (m != null || crisp(k)) && !scenery(k));
+            if (r == null) { failed++; return; }
+            Bitmap shot = r.shot; float[] k = r.mask; String id = r.id;
+            Look l = style(id, shot, n, (r.cut || crisp(k)) && !scenery(k));
             l.name = title(file);
             shot.recycle();
             Catalog.save(getApplicationContext(), l);
@@ -166,22 +154,6 @@ public class Batch extends Activity {
         } catch (Throwable e) { android.util.Log.w("Bloom", "batch", e); failed++; }
         // Pictures live outside the normal heap, so the system does not see the need to clear them by itself.
         Runtime.getRuntime().gc();
-    }
-
-    /** Waits for the cutout; null when there is no clear subject. */
-    private float[] mask(Bitmap b) throws InterruptedException {
-        if (without) return null;
-        int w = 720, hh = Math.max(64, Math.min(1440, Math.round(720f * b.getHeight() / b.getWidth())));
-        if (b.getHeight() == b.getWidth() * 2) hh = 1440;
-        Bitmap in = Bitmap.createScaledBitmap(b, w, hh, true);
-        CountDownLatch l = new CountDownLatch(1);
-        float[][] out = new float[1][];
-        Cutter[] c = new Cutter[1];
-        h.post(() -> { c[0] = new Cutter(this); c[0].run(in, this::say, (m, p) -> { out[0] = m; if (m == null && c[0] != null && !c[0].worked()) without = true; l.countDown(); }); });
-        boolean ended = l.await(45, TimeUnit.SECONDS);
-        if (!ended) without = true;
-        h.post(() -> { if (c[0] != null) c[0].close(); if (ended && in != b) in.recycle(); });
-        return out[0];
     }
 
     /** Ground, sea or skyline from side to side: the picture itself is the point, so its background stays. */
@@ -228,9 +200,9 @@ public class Batch extends Activity {
     private void done() {
         if (gone) return;
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        note.setText((made == 0 ? "No picture could be added." : "They are in Mine. Open any one to change its clock.") + (failed > 0 ? " " + failed + (failed == 1 ? " file" : " files") + " could not be read." : ""));
+        note.setText((made == 0 ? "No picture could be added." : "They are in Create. Open any one to change its clock.") + (failed > 0 ? " " + failed + (failed == 1 ? " file" : " files") + " could not be read." : ""));
         button.setText("Done");
     }
 
-    @Override protected void onDestroy() { gone = true; super.onDestroy(); }
+    @Override protected void onDestroy() { gone = true; maker.stop = true; super.onDestroy(); }
 }
