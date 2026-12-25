@@ -1,0 +1,14 @@
+.gradle/
+build/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.DS_Store
+release/
+
+# Local only
+tools/
+
+# 26 MB, attached to the release instead
+app/src/main/assets/model/depth.onnx
