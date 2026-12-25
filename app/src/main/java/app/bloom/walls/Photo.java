@@ -46,13 +46,13 @@ public class Photo extends Activity {
         super.onCreate(b);
         count = getIntent().getIntExtra(COUNT, 1);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.Skin.s.base);
+        root.addView(new Glass.Wall(this), new FrameLayout.LayoutParams(-1, -1));
         frame = new Frame(this);
         root.addView(frame, new FrameLayout.LayoutParams(-1, -1));
         LinearLayout top = Ui.col(this);
         title = Ui.text(this, "", 21, Ui.Type.bold, 0xFFFFFFFF);
         title.setShadowLayer(14, 0, 1, 0xAA000000);
-        note = Ui.text(this, "Pinch to zoom, drag to place. Leave room at the top for the clock.", 14.5f, Ui.Type.medium, 0xE6FFFFFF);
+        note = Ui.text(this, "Pinch and drag. Leave room above for the clock.", 14.5f, Ui.Type.medium, 0xE6FFFFFF);
         note.setShadowLayer(14, 0, 1, 0xCC000000);
         top.addView(title);
         top.addView(note, Ui.top(note, 6));

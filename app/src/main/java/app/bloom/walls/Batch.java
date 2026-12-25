@@ -42,7 +42,7 @@ public class Batch extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.Skin.s.base);
+        root.addView(new Glass.Wall(this), new FrameLayout.LayoutParams(-1, -1));
         Ui.Page pg = new Ui.Page(this);
         LinearLayout c = Ui.col(this);
         c.setPadding(Ui.dp(16), Ui.dp(56), Ui.dp(16), Ui.dp(130));

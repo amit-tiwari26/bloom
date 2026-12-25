@@ -35,12 +35,17 @@ import java.util.Random;
 public class Studio extends Activity {
     static final String LOOK = "look", EDIT = "edit";
     static final String[] MATERIAL = {"Solid", "Liquid glass", "Frosted", "Neon", "Outline", "Chrome", "Clay", "Prism"};
-    private static final String[] TABS = {"Poster", "Clock", "Font", "Style", "Colour", "Depth", "Motion", "Scenes", "Lines"};
+    private static final String[] TABS = {"Style", "Font", "Colour", "More"};
 
     private Look k;
     private Live.Surf live;
     private FrameLayout root;
-    private LinearLayout sheet, body, tabs;
+    private LinearLayout sheet, body;
+
+    private Use use;
+    /** Which part of More is open, or none. */
+    private int sub = -1;
+    private static final String[] MORE = {"Size", "Material", "Depth", "Motion", "Photos", "Text"};
     private Ui.Seg scenes;
     private int tab, scene = Look.LOCK, slot, height;
     private boolean open;
@@ -58,23 +63,16 @@ public class Studio extends Activity {
         live.stage.look(k);
         live.setOnTouchListener(new Hands());
 
-        LinearLayout top = Ui.row(this);
-        top.addView(new Ui.Round(this, 4, "Back", this::finish));
-        scenes = new Ui.Seg(this, new String[]{"Always-on", "Lock", "Home"}, scene, v -> { scene = v; live.stage.scene(v, true); });
-        scenes.dark = true;
-        LinearLayout.LayoutParams p = Ui.lp(0, -2, 1);
-        p.leftMargin = p.rightMargin = Ui.dp(10);
-        top.addView(scenes, p);
-        top.addView(new Ui.Round(this, 3, "Surprise me", this::dice));
-        FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-1, -2);
-        q.setMargins(Ui.dp(14), Ui.dp(42), Ui.dp(14), 0);
-        root.addView(top, q);
+        FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-2, -2);
+        q.setMargins(Ui.dp(14), Ui.dp(44), 0, 0);
+        root.addView(new Ui.Round(this, 4, "Back", this::finish), q);
 
         sheet = Ui.col(this);
         root.addView(sheet, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         setContentView(root);
         MainActivity.edge(this);
         open = getIntent().getBooleanExtra(EDIT, false);
+        new Thread(() -> { Bitmap x = Catalog.thumb(getApplicationContext(), k.pack[Look.LOCK]); h.post(() -> { if (!isDestroyed()) { int was = Ui.Skin.s.accent; Glass.look(this, x, false); if (was != Ui.Skin.s.accent) panel(); } }); }).start();
         panel();
     }
 
@@ -84,7 +82,7 @@ public class Studio extends Activity {
     @Override protected void onDestroy() { io.shutdownNow(); live.close(); super.onDestroy(); }
     @SuppressWarnings("deprecation")
     @SuppressLint("MissingSuperCall")
-    @Override public void onBackPressed() { if (open) { open = false; panel(); } else finish(); }
+    @Override public void onBackPressed() { if (use != null && use.close()) use = null; else if (open && tab == 3 && sub >= 0) { sub = -1; fill(); } else if (open && !getIntent().getBooleanExtra(EDIT, false)) { open = false; panel(); } else finish(); }
 
     private void push() { live.stage.look(k); }
 
@@ -92,74 +90,92 @@ public class Studio extends Activity {
 
     private void panel() {
         sheet.removeAllViews();
-        int nav = Ui.dp(30);
+        FrameLayout.LayoutParams at = (FrameLayout.LayoutParams) sheet.getLayoutParams();
         if (!open) {
-            sheet.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6060409, 0x99060409, 0x00060409}));
-            sheet.setPadding(Ui.dp(20), Ui.dp(56), Ui.dp(20), nav + Ui.dp(6));
-            TextView n = Ui.text(this, k.name.isEmpty() ? "My Bloom" : k.name, 26, Ui.Type.bold, 0xFFFFFFFF);
-            sheet.addView(n);
-            TextView d = Ui.text(this, k.set() ? "Three scenes that open into each other. Tilt the phone to look around." : "Tilt the phone to look around the scene.", 14.5f, Ui.Type.medium, 0xCCFFFFFF);
-            sheet.addView(d, Ui.top(d, 6));
+            at.setMargins(0, 0, 0, 0);
+            sheet.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xD9000000, 0x8C000000, 0x00000000}));
+            sheet.setPadding(Ui.dp(24), Ui.dp(100), Ui.dp(20), Ui.dp(44));
             LinearLayout r = Ui.row(this);
-            r.addView(Ui.button(this, "Customise", false, () -> { open = true; panel(); }), Ui.lp(0, -2, 1));
-            View go = Ui.button(this, "Use", true, this::use);
-            LinearLayout.LayoutParams p = Ui.lp(0, -2, 1);
-            p.leftMargin = Ui.dp(12);
-            r.addView(go, p);
+            TextView n = Ui.text(this, k.name.isEmpty() ? "My Bloom" : k.name, 28, Ui.Type.bold, 0xFFFFFFFF);
+            n.setMaxLines(1);
+            r.addView(n, Ui.lp(0, -2, 1));
+            r.addView(new Ui.Round(this, 6, "Edit", () -> { open = true; panel(); }));
+            r.addView(go(), gap());
+            sheet.addView(seg(), Ui.lp(-1, -2, 0));
             sheet.addView(r, Ui.top(r, 18));
             return;
         }
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(0xF20D0A14); float R = Ui.dp(26); g.setCornerRadii(new float[]{R, R, R, R, 0, 0, 0, 0});
-        sheet.setBackground(g);
-        sheet.setPadding(0, Ui.dp(12), 0, nav);
+        at.setMargins(Ui.dp(10), 0, Ui.dp(10), Ui.dp(24));
+        sheet.setBackground(null);
+        sheet.setPadding(0, 0, 0, 0);
+        Ui.Pane g = new Ui.Pane(this);
+        g.rad = 34; g.tint = .05f;
+        g.setPadding(0, Ui.dp(12), 0, Ui.dp(8));
         LinearLayout head = Ui.row(this);
-        head.setPadding(Ui.dp(20), 0, Ui.dp(20), Ui.dp(8));
-        TextView t = Ui.text(this, "Drag the clock, pinch to resize", 14, Ui.Type.medium, Ui.Skin.ink(.68f));
-        head.addView(t, Ui.lp(0, -2, 1));
-        head.addView(Ui.chip(this, "Done", true, () -> { open = false; panel(); }));
-        sheet.addView(head);
-        HorizontalScrollView hs = new HorizontalScrollView(this);
-        hs.setHorizontalScrollBarEnabled(false);
-        tabs = Ui.row(this);
-        tabs.setPadding(Ui.dp(16), 0, Ui.dp(8), Ui.dp(10));
-        hs.addView(tabs);
-        sheet.addView(hs);
+        head.setPadding(Ui.dp(12), 0, Ui.dp(12), Ui.dp(6));
+        head.addView(new Ui.Seg(this, TABS, tab, i -> { tab = i; sub = -1; fill(); }), Ui.lp(0, -2, 1));
+        g.addView(head);
         Ui.Page page = new Ui.Page(this);
         body = Ui.col(this);
-        body.setPadding(Ui.dp(20), Ui.dp(4), Ui.dp(20), Ui.dp(20));
+        body.setPadding(Ui.dp(18), Ui.dp(6), Ui.dp(18), Ui.dp(16));
         page.addView(body);
-        height = (int) (getResources().getDisplayMetrics().heightPixels * .31f);
-        sheet.addView(page, Ui.lp(-1, height, 0));
-        go(tab);
-    }
-
-    private void go(int i) {
-        tab = i;
-        tabs.removeAllViews();
-        for (int j = 0; j < TABS.length; j++) {
-            int x = j;
-            LinearLayout.LayoutParams p = Ui.lp(-2, -2, 0);
-            p.rightMargin = Ui.dp(8);
-            tabs.addView(Ui.chip(this, TABS[j], j == i, () -> go(x)), p);
-        }
-        tabs.post(() -> { View v = tabs.getChildAt(i); View s = (View) tabs.getParent(); if (v != null) ((HorizontalScrollView) s).smoothScrollTo(v.getLeft() - (s.getWidth() - v.getWidth()) / 2, 0); });
+        height = (int) (getResources().getDisplayMetrics().heightPixels * .27f);
+        g.addView(page, Ui.lp(-1, height, 0));
+        LinearLayout r = Ui.row(this);
+        r.setPadding(Ui.dp(4), 0, Ui.dp(4), Ui.dp(12));
+        r.addView(new Ui.Round(this, 3, "Surprise me", this::dice));
+        LinearLayout.LayoutParams m = Ui.lp(0, -2, 1); m.leftMargin = Ui.dp(10);
+        r.addView(seg(), m);
+        r.addView(go(), gap());
+        sheet.addView(r);
+        sheet.addView(g);
         fill();
     }
 
+    private View seg() {
+        scenes = new Ui.Seg(this, new String[]{"Dark", "Lock", "Home"}, scene, v -> { scene = v; live.stage.scene(v, true); });
+        scenes.dark = true;
+        return scenes;
+    }
+
+    private View go() { Ui.Pane p = Ui.button(this, "Use", true, () -> use = new Use(this, root, k).ask(true)); p.rad = 27; p.setMinimumHeight(Ui.dp(54)); p.setMinimumWidth(Ui.dp(98)); return p; }
+    private static LinearLayout.LayoutParams gap() { LinearLayout.LayoutParams p = Ui.lp(-2, -2, 0); p.leftMargin = Ui.dp(10); return p; }
+
     private void fill() {
         body.removeAllViews();
-        switch (tab) {
-            case 0: poster(); break;
-            case 1: clock(); break;
-            case 2: fonts(); break;
-            case 3: style(); break;
-            case 4: colour(); break;
-            case 5: depth(); break;
-            case 6: motion(); break;
-            case 7: scenes(); break;
-            default: lines();
+        if (tab == 0) poster(); else if (tab == 1) fonts(); else if (tab == 2) colour();
+        else if (sub < 0) more();
+        else {
+            LinearLayout r = Ui.row(this);
+            r.addView(Ui.chip(this, "\u2039  " + MORE[sub], false, () -> { sub = -1; fill(); }));
+            body.addView(r, Ui.top(r, 4));
+            switch (sub) { case 0: clock(); break; case 1: style(); break; case 2: depth(); break; case 3: motion(); break; case 4: scenes(); break; default: lines(); }
         }
+    }
+
+    private void more() {
+        GridLayout g = new GridLayout(this);
+        g.setColumnCount(3);
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(56)) / 3;
+        for (int i = 0; i < MORE.length; i++) {
+            int x = i;
+            Ui.Pane c = new Ui.Pane(this);
+            c.clear = true; c.rad = 22;
+            c.setGravity(Gravity.CENTER);
+            TextView n = Ui.text(this, MORE[i], 15.5f, Ui.Type.medium, 0xFFFFFFFF);
+            n.setGravity(Gravity.CENTER);
+            c.addView(n);
+            c.setContentDescription(MORE[i]);
+            c.setOnClickListener(v -> { Ui.tap(v); sub = x; fill(); });
+            Ui.squish(c);
+            GridLayout.LayoutParams p = new GridLayout.LayoutParams();
+            p.width = w - Ui.dp(8); p.height = Ui.dp(72); p.setMargins(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(4));
+            g.addView(c, p);
+        }
+        body.addView(g, Ui.top(g, 6));
+        TextView t = Ui.text(this, "Drag the clock, pinch to resize", 13, Ui.Type.medium, Ui.Skin.ink(.66f));
+        t.setGravity(Gravity.CENTER);
+        body.addView(t, Ui.top(t, 12));
     }
 
     private void label(String s) { TextView t = Ui.text(this, s, 14, Ui.Type.medium, Ui.Skin.ink(.72f)); body.addView(t, Ui.top(t, body.getChildCount() == 0 ? 2 : 18)); }
@@ -179,10 +195,9 @@ public class Studio extends Activity {
 
     /** One tap turns the photo into a finished poster. */
     private void poster() {
-        label("Tap one, then change anything");
         GridLayout g = new GridLayout(this);
         g.setColumnCount(4);
-        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(40)) / 4, H = (w - Ui.dp(8)) * 2;
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(56)) / 4, H = (w - Ui.dp(8)) * 2;
         ImageView[] v = new ImageView[Poster.NAMES.length];
         for (int i = 0; i < v.length; i++) {
             int x = i;
@@ -219,9 +234,9 @@ public class Studio extends Activity {
     private void clock() {
         seg("Layout", new String[]{"One line", "Stacked", "No colon", "Staggered"}, k.layout, v -> k.layout = v);
         slide("Size", 25, 180, Math.round(k.size * 100), v -> k.size = v / 100f);
-        slide("Tall stretch", 60, 400, Math.round(k.stretch * 100), v -> k.stretch = v / 100f);
-        slide("Turn", -90, 90, Math.round(k.rot), v -> { k.rot = Math.abs(v) < 3 ? 0 : v; });
-        slide("Letter spacing", -12, 25, Math.round(k.spacing * 100), v -> k.spacing = v / 100f);
+        slide("Height", 60, 400, Math.round(k.stretch * 100), v -> k.stretch = v / 100f);
+        slide("Rotate", -90, 90, Math.round(k.rot), v -> { k.rot = Math.abs(v) < 3 ? 0 : v; });
+        slide("Spacing", -12, 25, Math.round(k.spacing * 100), v -> k.spacing = v / 100f);
         seg("Hours", new String[]{"As phone", "12", "24"}, k.hours, v -> k.hours = v);
         seg("Digits", new String[]{"0123", "०१२३", "٠١٢٣"}, k.digits, v -> k.digits = v);
     }
@@ -230,7 +245,7 @@ public class Studio extends Activity {
         slide("Weight", Fonts.get(k.font).variable() ? Fonts.get(k.font).lo : 400, Fonts.get(k.font).variable() ? Fonts.get(k.font).hi : 900, k.weight, v -> k.weight = v);
         GridLayout g = new GridLayout(this);
         g.setColumnCount(4);
-        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(40)) / 4;
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(56)) / 4;
         String[] t = ClockArt.time(this, k, null);
         for (Fonts.F f : Fonts.ALL) {
             boolean on = f.id.equals(k.font);
@@ -255,78 +270,64 @@ public class Studio extends Activity {
     }
 
     private void style() {
-        chips("Material", MATERIAL, k.material, v -> k.material = v);
+        chips("Digits made of", MATERIAL, k.material, v -> k.material = v);
         slide("Opacity", 15, 100, Math.round(k.alpha * 100), v -> k.alpha = v / 100f);
-        slide("Fade the feet", 0, 100, Math.round(k.fade * 100), v -> k.fade = v / 100f);
-        toggle("Shadow on the scene", null, k.shadow, v -> k.shadow = v);
+        slide("Fade at the bottom", 0, 100, Math.round(k.fade * 100), v -> k.fade = v / 100f);
+        toggle("Shadow", null, k.shadow, v -> k.shadow = v);
     }
 
-    private int colour() { return colour(slot); }
+    private boolean custom;
 
-    private int colour(int which) {
-        seg("Colour to change", new String[]{"First", "Second"}, slot, v -> { slot = v; h.post(this::fill); });
-        int now = slot == 0 ? k.c1 : k.c2;
-        toggle("Hours in the first, minutes in the second", null, k.split, v -> k.split = v);
-        LinearLayout r = Ui.row(this);
-        EditText hex = field(String.format(Locale.US, "#%06X", now & 0xFFFFFF), "Hex");
-        Ui.Slide[] rgb = new Ui.Slide[3];
-        Wheel[] w = new Wheel[1];
-        boolean[] self = {false};
-        Ui.OnInt put = c -> { c |= 0xFF000000; if (slot == 0) { boolean flat = k.c1 == k.c2; k.c1 = c; if (flat) k.c2 = c; } else k.c2 = c; push(); };
-        Runnable show = () -> { int c = slot == 0 ? k.c1 : k.c2; self[0] = true; hex.setText(String.format(Locale.US, "#%06X", c & 0xFFFFFF)); self[0] = false; for (int i = 0; i < 3; i++) { rgb[i].val = c >> (16 - 8 * i) & 255; rgb[i].invalidate(); } };
-        w[0] = new Wheel(this, now, c -> { put.set(c); show.run(); });
-        r.addView(w[0]);
-        LinearLayout s = Ui.col(this);
-        String[] names = {"Red", "Green", "Blue"};
-        for (int i = 0; i < 3; i++) {
-            int sh = 16 - 8 * i;
-            TextView n = Ui.text(this, names[i], 12.5f, Ui.Type.medium, Ui.Skin.ink(.72f));
-            s.addView(n);
-            rgb[i] = new Ui.Slide(this, names[i], 0, 255, now >> sh & 255, v -> { int c = slot == 0 ? k.c1 : k.c2; c = c & ~(255 << sh) | v << sh; put.set(c); w[0].set(c); self[0] = true; hex.setText(String.format(Locale.US, "#%06X", c & 0xFFFFFF)); self[0] = false; });
-            s.addView(rgb[i], Ui.lp(-1, Ui.dp(40), 0));
-        }
-        LinearLayout.LayoutParams p = Ui.lp(0, -2, 1);
-        p.leftMargin = Ui.dp(16);
-        r.addView(s, p);
-        body.addView(r, Ui.top(r, 12));
-        hex.addTextChangedListener(new After(t -> {
-            if (self[0]) return;
-            String x = t.trim().replace("#", "");
-            if (x.length() != 6) return;
-            try { int c = 0xFF000000 | Integer.parseInt(x, 16); put.set(c); w[0].set(c); for (int i = 0; i < 3; i++) { rgb[i].val = c >> (16 - 8 * i) & 255; rgb[i].invalidate(); } } catch (NumberFormatException ignored) { }
-        }));
-        body.addView(hex, Ui.top(hex, 8));
-        label("Pairs, and colours from this photo");
+    /** Ready pairs first; the wheel only for those who ask for it. */
+    private void colour() {
         Flow f = new Flow(this);
         for (int[] c : PAIRS) f.addView(new Ui.Swatch(this, c[0], c[1], c[0] == k.c1 && c[1] == k.c2, "Colour pair", () -> { k.c1 = c[0]; k.c2 = c[1]; push(); fill(); }));
-        body.addView(f, Ui.top(f, 6));
-        int mine = f.hashCode();
-        f.setId(mine & 0xFFFFFF | 1);
+        body.addView(f, Ui.top(f, 8));
         new Thread(() -> { int[] c = Poster.colours(Catalog.thumb(this, k.pack[Look.LOCK])); h.post(() -> { for (int i = 0; i < c.length; i++) { int x = c[i], y = c[(i + 1) % c.length]; f.addView(new Ui.Swatch(this, x, y, x == k.c1 && y == k.c2, "From the photo", () -> { k.c1 = x; k.c2 = y; push(); fill(); }), i); } }); }).start();
-        slide("Gradient direction", 0, 360, Math.round(k.angle), v -> k.angle = v);
-        return now;
+        toggle("Hours and minutes in two colours", null, k.split, v -> k.split = v);
+        if (!custom) {
+            LinearLayout r = Ui.row(this);
+            r.addView(Ui.chip(this, "Pick my own", false, () -> { custom = true; fill(); }));
+            body.addView(r, Ui.top(r, 14));
+            return;
+        }
+        seg("My colours", new String[]{"First", "Second"}, slot, v -> { slot = v; h.post(this::fill); });
+        int now = slot == 0 ? k.c1 : k.c2;
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(now, hsv);
+        int[] hue = {now};
+        float[] light = {hsv[2]};
+        Runnable put = () -> { float[] x = new float[3]; android.graphics.Color.colorToHSV(hue[0], x); x[2] = light[0]; int c = android.graphics.Color.HSVToColor(x); if (slot == 0) { boolean flat = k.c1 == k.c2; k.c1 = c; if (flat) k.c2 = c; } else k.c2 = c; push(); };
+        LinearLayout r = Ui.row(this), t = Ui.col(this);
+        r.addView(new Wheel(this, now, c -> { hue[0] = c; put.run(); }));
+        t.addView(Ui.text(this, "Brightness", 14, Ui.Type.medium, Ui.Skin.ink(.74f)));
+        t.addView(new Ui.Slide(this, "Brightness", 0, 100, Math.round(light[0] * 100), v -> { light[0] = v / 100f; put.run(); }));
+        LinearLayout.LayoutParams p = Ui.lp(0, -2, 1);
+        p.leftMargin = Ui.dp(16);
+        r.addView(t, p);
+        body.addView(r, Ui.top(r, 12));
     }
 
     static final int[][] PAIRS = {{0xFFFFFFFF, 0xFFFFFFFF}, {0xFFFFFFFF, 0xFFBFC8D8}, {0xFFFFE2A8, 0xFFFF8A3D}, {0xFFFF5C5C, 0xFFFF2E88}, {0xFFFF3B5C, 0xFF3B6CFF}, {0xFFB18CFF, 0xFF5B2BFF}, {0xFF7CF5FF, 0xFF2F7BFF},
             {0xFFB9FF8A, 0xFF13B981}, {0xFFFFF36B, 0xFFFFB300}, {0xFFFFC2DD, 0xFFB9A2FF}, {0xFF111111, 0xFF111111}, {0xFF2B2B33, 0xFF000000}};
 
     private void depth() {
-        chips("Where the clock stands", new String[]{"Behind the subject", "In front", "Minutes in front", "Hours in front"}, k.depth, v -> k.depth = v);
-        chips("Behind the subject", new String[]{"Photo", "Photo without colour", "Two halves", "Stripes", "Plain", "Halo"}, k.back, v -> k.back = v);
+        chips("Clock", new String[]{"Behind the subject", "In front", "Minutes in front", "Hours in front"}, k.depth, v -> k.depth = v);
+        chips("Background", new String[]{"Photo", "Black and white", "Two halves", "Stripes", "Plain", "Halo"}, k.back, v -> k.back = v);
         if (k.back > 1) {
             Flow f = new Flow(this);
             for (int[] c : BACKS) f.addView(new Ui.Swatch(this, c[0], c[1], c[0] == k.b1 && c[1] == k.b2, "Background colours", () -> { k.b1 = c[0]; k.b2 = c[1]; push(); fill(); }));
             for (int c : Poster.colours(Catalog.thumb(this, k.pack[Look.LOCK]))) { int d = Poster.deep(c, .9f); f.addView(new Ui.Swatch(this, d, 0xFF0D1213, d == k.b1 && k.b2 == 0xFF0D1213, "From the photo", () -> { k.b1 = d; k.b2 = 0xFF0D1213; push(); fill(); })); }
             body.addView(f, Ui.top(f, 10));
         }
-        slide("Blur the background", 0, 100, Math.round(k.blur * 100), v -> k.blur = v / 100f);
-        chips("Photo tone", new String[]{"Original", "Mono", "Warm", "Cool", "Noir", "Bloom", "Vivid"}, k.tone, v -> k.tone = v);
+        slide("Background blur", 0, 100, Math.round(k.blur * 100), v -> k.blur = v / 100f);
+        chips("Filter", new String[]{"Original", "Mono", "Warm", "Cool", "Noir", "Bloom", "Vivid"}, k.tone, v -> k.tone = v);
     }
 
     private void motion() {
-        slide("Spatial scene", 0, 100, Math.round(k.tilt * 100), v -> k.tilt = v / 100f);
-        chips("In the air", new String[]{"Nothing", "Dust", "Snow", "Rain", "Embers"}, k.fx, v -> k.fx = v);
-        TextView t = Ui.text(this, "Effects in the air keep the screen drawing, so they use a little more battery. Nothing moves while the phone lies still without them.", 13.5f, Ui.Type.medium, Ui.Skin.ink(.68f));
+        slide("3D movement", 0, 100, Math.round(k.tilt * 100), v -> k.tilt = v / 100f);
+        chips("Effect", new String[]{"Nothing", "Dust", "Snow", "Rain", "Embers"}, k.fx, v -> k.fx = v);
+        TextView t = Ui.text(this, "These use a little more battery.", 13.5f, Ui.Type.medium, Ui.Skin.ink(.68f));
         body.addView(t, Ui.top(t, 14));
     }
 
@@ -378,7 +379,7 @@ public class Studio extends Activity {
         for (Catalog.Item i : Catalog.all()) all.addAll(Arrays.asList(i.look.pack));
         GridLayout g = new GridLayout(this);
         g.setColumnCount(4);
-        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(40)) / 4;
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(56)) / 4;
         ArrayList<ImageView> v = new ArrayList<>();
         ArrayList<String> ids = new ArrayList<>(all);
         for (String id : ids) {
@@ -402,7 +403,7 @@ public class Studio extends Activity {
     @Override protected void onActivityResult(int r, int res, Intent d) {
         super.onActivityResult(r, res, d);
         if (r == 1 && res == RESULT_OK && d != null) { k.pack[slotPhoto] = d.getStringArrayListExtra(Photo.PACKS).get(0); push(); fill(); }
-        if (r == 2 && BloomWallpaper.active(this)) finished();
+        if (r == Use.CODE) Use.result(this);
     }
 
     private void lines() {
@@ -520,90 +521,5 @@ public class Studio extends Activity {
         k.alpha = 1;
         push();
         if (open) fill();
-    }
-
-    // ---------------------------------------------------------------- use
-
-    private void use() {
-        FrameLayout f = new FrameLayout(this);
-        f.setBackgroundColor(0x99000000);
-        f.setOnClickListener(v -> root.removeView(f));
-        Ui.Pane p = Ui.card(this);
-        p.solid = 0xFF16111F;
-        p.setClickable(true);
-        TextView t = Ui.text(this, "Use " + (k.name.isEmpty() ? "this Bloom" : k.name), 21, Ui.Type.bold, 0xFFFFFFFF);
-        p.addView(t);
-        option(p, f, "Everywhere", "Always-on, lock and home, moving into each other", true, () -> { P.set(P.LOOK, k.json()); everywhere(); });
-        option(p, f, "Live wallpaper", "Home screen, and lock screen where your phone allows it", false, () -> { P.set(P.LOOK, k.json()); wallpaper(); });
-        option(p, f, "Lock photo", "A still picture without motion, for phones that refuse live lock screens", false, this::photoOnly);
-        option(p, f, "Save to Mine", "Keep it for later", false, () -> save(true));
-        FrameLayout.LayoutParams q = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        q.setMargins(Ui.dp(12), 0, Ui.dp(12), Ui.dp(34));
-        f.addView(p, q);
-        root.addView(f, new FrameLayout.LayoutParams(-1, -1));
-        p.setTranslationY(Ui.dp(300));
-        p.animate().translationY(0).setDuration(380).setInterpolator(Ui.EASE).start();
-    }
-
-    private void option(LinearLayout p, View f, String a, String b, boolean main, Runnable r) {
-        Ui.Pane c = new Ui.Pane(this);
-        c.rad = 18;
-        if (main) { c.solid = Ui.Skin.s.accent; c.edge = 0; }
-        c.setPadding(Ui.dp(16), Ui.dp(12), Ui.dp(16), Ui.dp(13));
-        c.addView(Ui.text(this, a, 16.5f, Ui.Type.bold, main ? Ui.Skin.s.onAccent : 0xFFFFFFFF));
-        TextView t = Ui.text(this, b, 13.5f, Ui.Type.medium, main ? 0xCC1D0B33 : Ui.Skin.ink(.72f));
-        c.addView(t, Ui.top(t, 2));
-        c.setOnClickListener(v -> { Ui.tap(v); root.removeView(f); r.run(); });
-        Ui.squish(c);
-        p.addView(c, Ui.top(c, p.getChildCount() == 1 ? 16 : 10));
-    }
-
-    private void save(boolean say) {
-        if (!k.id.startsWith("m_")) { k.id = "m_" + Long.toString(System.currentTimeMillis(), 36); if (k.name.isEmpty()) k.name = "My Bloom"; }
-        Look l = k.copy();
-        new Thread(() -> { Catalog.save(getApplicationContext(), l); if (say) h.post(() -> say("Saved to Mine")); }).start();
-    }
-
-    private void say(String s) { Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
-
-    /** Own photos are kept under Mine as well, so a design in use can always be found again. */
-    private void keep() { for (String p : k.pack) if (Pack.mine(p)) { save(false); return; } }
-
-    private void everywhere() {
-        P.set(P.ON, true);
-        P.set(P.LOCK, true);
-        AodService.sync(this);
-        wallpaper();
-    }
-
-    @SuppressWarnings("deprecation")
-    private void wallpaper() {
-        keep();
-        if (BloomWallpaper.active(this)) { BloomWallpaper.changed(); finished(); return; }
-        try { startActivityForResult(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(this, BloomWallpaper.class)), 2); }
-        catch (RuntimeException e) {
-            try { startActivityForResult(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER), 2); }
-            catch (RuntimeException x) { say("This phone has no live wallpapers, so the photo is set instead"); photoOnly(); }
-        }
-    }
-
-    private void finished() {
-        if (P.on() && !Setup.ready(this)) startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.PAGE, 2).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP));
-        else say("Bloom is set");
-        finish();
-    }
-
-    private void photoOnly() {
-        keep();
-        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
-        int w = m.widthPixels, hh = root.getHeight();
-        Look l = k.copy();
-        new Thread(() -> {
-            Bitmap b = Painter.still(getApplicationContext(), l, Look.LOCK, w, hh, 0, 0, false);
-            boolean ok = false;
-            if (b != null) try { WallpaperManager.getInstance(this).setBitmap(b, null, true, WallpaperManager.FLAG_LOCK); ok = true; } catch (java.io.IOException | RuntimeException e) { android.util.Log.w("Bloom", "lock photo", e); }
-            boolean y = ok;
-            h.post(() -> say(y ? "Lock photo set" : "This phone did not accept the photo"));
-        }).start();
     }
 }

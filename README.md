@@ -11,12 +11,8 @@
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-43 MB. Free, no ads, no account, no internet permission.
+40 MB. Free, no ads, no account, no internet permission.
 
-</div>
-
-<div align="center">
-<img src="docs/img/opening1.webp" width="220" alt="Purple light and lightning"> <img src="docs/img/opening2.webp" width="220" alt="The word BLOOM lit by lightning">
 </div>
 
 ## One design, three scenes
@@ -25,21 +21,23 @@ The always-on scene opens into the lock scene, and the lock scene opens into hom
 
 | Always-on | Lock | Home |
 |:---:|:---:|:---:|
-| <img src="docs/img/pride_0.webp" width="220" alt="A lion in the dark with a tall glass clock behind its mane"> | <img src="docs/img/pride_1.webp" width="220" alt="A second lion in warm light, the clock behind its mane"> | <img src="docs/img/pride_2.webp" width="220" alt="A roaring lion with a small clock above"> |
+| <img src="docs/img/frost_0.webp" width="220" alt="An anime boy with wolf ears glowing in the dark, a tall clock behind him"> | <img src="docs/img/frost_1.webp" width="220" alt="The same picture in falling snow with a glass clock behind the ears"> | <img src="docs/img/frost_2.webp" width="220" alt="The same picture with a small clock above"> |
 
-## Ten wallpapers inside
+## Anime wallpapers inside
 
-| Ember Fox | Night Owl | Red Street |
+| Kitsune | Root | Crimson |
 |:---:|:---:|:---:|
-| <img src="docs/img/emberfox_1.webp" width="220" alt="A fox whose ears cover the feet of the clock"> | <img src="docs/img/nightowl_1.webp" width="220" alt="An owl stepping over a tall stacked clock"> | <img src="docs/img/street_1.webp" width="220" alt="An arctic fox in front of a sideways clock on red and black"> |
+| <img src="docs/img/kitsune_1.webp" width="220" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_1.webp" width="220" alt="A girl in a penguin hood under a dark clock on bright blue"> | <img src="docs/img/crimson_1.webp" width="220" alt="The wolf-eared boy on red with a white clock behind him"> |
 
-| Swing | Misty Walk | Green Eyes |
-|:---:|:---:|:---:|
-| <img src="docs/img/swing_1.webp" width="220" alt="A roaring lion under a tilted clock with orange stripes"> | <img src="docs/img/misty_1.webp" width="220" alt="A lioness in front of an orange clock"> | <img src="docs/img/greeneyes_1.webp" width="220" alt="A cat in front of a green neon clock"> |
+For Goku, Luffy or anyone else, add your own pictures: **Mine → Add photos → Many, or a ZIP**. Bloom makes a wallpaper from each one.
 
-| Grizzly | Dusk Halo | The Thinker |
+## The app
+
+| Walls | Edit | Always-on |
 |:---:|:---:|:---:|
-| <img src="docs/img/grizzly_1.webp" width="220" alt="A bear in front of a frosted glass clock"> | <img src="docs/img/duskstripe_1.webp" width="220" alt="A tiger under a glass clock with an orange halo"> | <img src="docs/img/thinker_1.webp" width="220" alt="A lion in front of a chrome clock in Hindi numerals"> |
+| <img src="docs/img/app_home.webp" width="220" alt="A full-screen wallpaper with a small glass dock"> | <img src="docs/img/app_edit.webp" width="220" alt="A glass sheet with poster styles"> | <img src="docs/img/app_aod.webp" width="220" alt="A small phone preview, one switch and one slider"> |
+
+Swipe for the next wallpaper. Tap to see it on lock, home and always-on.
 
 ## What it does
 
@@ -52,8 +50,8 @@ The always-on scene opens into the lock scene, and the lock scene opens into hom
 ## Set it up
 
 1. Open the APK and tap **Install**. If Play Protect says "App scan recommended", tap **Scan app**, wait a few seconds, then **Install**. ("Don't install app" ends in "App not installed".)
-2. Open a wallpaper and tap **Use → Everywhere → Set wallpaper**.
-3. On the **Always-on** page, allow the three things it lists. If "Display over other apps" is greyed out, open App info, tap ⋮, then **Allow restricted settings**.
+2. Swipe to a wallpaper and tap **Use → Everywhere → Set wallpaper**.
+3. On the **Always-on** page, tap **Allow** until nothing is left. If "Display over other apps" is greyed out, open App info, tap ⋮, then **Allow restricted settings**.
 
 On some phones (OPPO, Xiaomi, vivo and others) you may also have to allow auto-start or showing on the lock screen.
 
@@ -80,4 +78,4 @@ curl -L -o app/src/main/assets/model/depth.onnx https://github.com/amit-tiwari26
 
 ## Licence
 
-The code is [MIT](LICENSE). Photos, fonts and the depth model have their own licences: see [THIRD_PARTY.md](THIRD_PARTY.md).
+The code is [MIT](LICENSE). Pictures, fonts and the depth model have their own licences: see [THIRD_PARTY.md](THIRD_PARTY.md).

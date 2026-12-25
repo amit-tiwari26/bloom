@@ -81,7 +81,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         root.addView(live, new FrameLayout.LayoutParams(-1, -1));
         extras = new FrameLayout(this);
         extras.setAlpha(0);
-        TextView hint = Ui.text(this, "Swipe up to unlock", 15, Ui.Type.medium, 0xE6FFFFFF);
+        TextView hint = Ui.text(this, "Swipe up", 14, Ui.Type.medium, 0xCCFFFFFF);
         hint.setShadowLayer(12, 0, 1, 0x99000000);
         extras.addView(hint, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 44));
         if (getPackageManager().hasSystemFeature("android.hardware.camera.flash")) extras.addView(new Ui.Round(this, 0, "Torch", this::torch), at(Gravity.BOTTOM | Gravity.START, 34, 74));

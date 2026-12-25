@@ -82,8 +82,8 @@ final class Poster {
                     float worst = 0;
                     for (int i = 0; i < 4; i++) worst = Math.max(worst, cov[i] / Math.max(1, ink[i]));
                     all /= n;
-                    if (worst > .36f) continue;
-                    float score = s * 1.1f + Math.min(all, .17f) * 3.2f - Math.max(0, worst - .26f) * 1.5f - Math.max(0, y - .45f) * 5 - Math.max(0, y - .33f) * (l.rot != 0 || side ? .3f : .9f) - flip * .03f;
+                    if (worst > .31f) continue;
+                    float score = s * 1.1f + Math.min(all, .17f) * 3.2f - Math.max(0, worst - .22f) * 2.4f - Math.max(0, y - .45f) * 5 - Math.max(0, y - .33f) * (l.rot != 0 || side ? .3f : .9f) - flip * .03f;
                     if (score > best) { best = score; bs = s; by = y; bx = l.x; bc = all; }
                 }
             }

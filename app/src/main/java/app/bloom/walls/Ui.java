@@ -39,7 +39,9 @@ final class Ui {
     static final class Type { static Typeface medium, bold, brand; }
     static final class Skin {
         static final Skin s = new Skin();
-        final int base = 0xFF0A0810, ink = 0xFFF3EFF8, accent = 0xFFC9A2FF, onAccent = 0xFF1D0B33;
+        final int base = 0xFF08070B, ink = 0xFFFFFFFF, onAccent = 0xFF0E0B14;
+        /** Follows the wallpaper on show. */
+        int accent = 0xFFE6DEFF;
         static int ink(float a) { return Pen.alpha(s.ink, a); }
     }
     static final class Pen {
@@ -69,6 +71,7 @@ final class Ui {
         Page(Context c) { super(c); setVerticalFadingEdgeEnabled(true); }
         @Override protected float getTopFadingEdgeStrength() { return Math.min(1, getScrollY() / (float) dp(24)); }
         @Override protected float getBottomFadingEdgeStrength() { return 0; }
+        @Override protected void onScrollChanged(int l, int t, int ol, int ot) { super.onScrollChanged(l, t, ol, ot); Glass.touch(); }
     }
 
     static LinearLayout.LayoutParams lp(int w, int h, float wt) { return new LinearLayout.LayoutParams(w, h, wt); }
@@ -95,32 +98,32 @@ final class Ui {
 
     static void tap(View v) { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); }
 
-    /** A soft raised surface that holds other views. */
+    /** A pane of glass that holds other views. A solid colour makes it a plain filled shape. */
     static class Pane extends LinearLayout {
-        float rad = 24;
-        int solid = 0x14FFFFFF, edge = 0x14FFFFFF;
+        float rad = 28, tint = .09f;
+        boolean main, clear;
+        private final Glass g = new Glass();
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
 
         Pane(Context c) { super(c); setWillNotDraw(false); setOrientation(VERTICAL); }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); Glass.add(this); }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.remove(this); }
         @Override protected void onDraw(Canvas c) {
+            if (!main && !clear) { g.draw(c, this, getWidth(), getHeight(), dp(rad), tint); return; }
             float k = Math.min(dp(rad), getHeight() / 2f);
             r.set(0, 0, getWidth(), getHeight());
-            p.setStyle(Paint.Style.FILL); p.setColor(solid);
-            c.drawRoundRect(r, k, k, p);
-            if (edge == 0) return;
-            r.inset(dp(.5f), dp(.5f));
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1)); p.setColor(edge);
+            p.setColor(main ? Skin.s.accent : 0x17FFFFFF);
             c.drawRoundRect(r, k, k, p);
         }
     }
 
-    static Pane card(Context c) { Pane p = new Pane(c); p.setPadding(dp(20), dp(18), dp(20), dp(18)); return p; }
+    static Pane card(Context c) { Pane p = new Pane(c); p.setPadding(dp(20), dp(16), dp(20), dp(16)); return p; }
 
     static Pane button(Context c, String s, boolean main, Runnable r) {
         Pane p = new Pane(c);
         p.rad = 26;
-        if (main) { p.solid = Skin.s.accent; p.edge = 0; }
+        p.main = main;
         p.setGravity(Gravity.CENTER);
         p.setMinimumHeight(dp(50));
         p.setPadding(dp(18), dp(8), dp(18), dp(8));
@@ -292,6 +295,7 @@ final class Ui {
         private float a, b;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
+        private final Glass g = new Glass();
         private android.animation.ValueAnimator an;
 
         Seg(Context c, String[] items, int sel, OnInt cb) {
@@ -358,8 +362,8 @@ final class Ui {
 
         @Override protected void onDraw(Canvas c) {
             r.set(0, 0, getWidth(), getHeight());
-            p.setColor(dark ? 0x8C100C18 : Skin.ink(.10f));
-            c.drawRoundRect(r, getHeight() / 2f, getHeight() / 2f, p);
+            p.setColor(Skin.ink(.10f));
+            if (dark) g.draw(c, this, getWidth(), getHeight(), getHeight() / 2f, .10f); else c.drawRoundRect(r, getHeight() / 2f, getHeight() / 2f, p);
             float cw = (getWidth() - dp(8)) / (float) getChildCount();
             r.set(dp(4) + cw * a, dp(4), dp(4) + cw * b, dp(44));
             p.setColor(Skin.s.accent);
@@ -393,18 +397,17 @@ final class Ui {
         }
     }
 
-    /** A small round button with a drawn icon: 0 torch, 1 camera, 2 close, 3 dice, 4 back, 5 bin. */
+    /** A small round button with a drawn icon: 0 torch, 1 camera, 2 close, 3 dice, 4 back, 5 bin, 6 sliders, 7 plus. */
     static class Round extends View {
         private final int k;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Glass g = new Glass();
         Round(Context c, int k, String label, Runnable r) { super(c); this.k = k; setContentDescription(label); setOnClickListener(v -> { tap(v); r.run(); }); squish(this); }
-        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(dp(k < 2 ? 54 : 44), dp(k < 2 ? 54 : 44)); }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(dp(k < 2 ? 56 : k == 6 ? 54 : 48), dp(k < 2 ? 56 : k == 6 ? 54 : 48)); }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), s = w * .46f / 24;
-            p.setStyle(Paint.Style.FILL); p.setColor(0x66100C18);
-            c.drawCircle(w / 2, w / 2, w / 2, p);
-            p.setStyle(Paint.Style.STROKE); p.setColor(0x33FFFFFF); p.setStrokeWidth(dp(1));
-            c.drawCircle(w / 2, w / 2, w / 2 - dp(.5f), p);
+            g.draw(c, this, w, w, w / 2, .10f);
+            p.setStyle(Paint.Style.STROKE);
             c.translate(w * .27f, w * .27f); c.scale(s, s);
             p.setColor(0xFFFFFFFF); p.setStrokeWidth(2); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
             android.graphics.Path q = new android.graphics.Path();
@@ -413,9 +416,13 @@ final class Ui {
             else if (k == 2) { q.moveTo(5, 5); q.lineTo(19, 19); q.moveTo(19, 5); q.lineTo(5, 19); }
             else if (k == 3) { q.addRoundRect(new RectF(3, 3, 21, 21), 4, 4, android.graphics.Path.Direction.CW); for (float[] a : new float[][]{{8, 8}, {16, 16}, {12, 12}}) q.addCircle(a[0], a[1], .8f, android.graphics.Path.Direction.CW); }
             else if (k == 4) { q.moveTo(15, 4); q.lineTo(7, 12); q.lineTo(15, 20); }
+            else if (k == 6) { float[] y = {6, 12, 18}, x = {15, 8, 13}; for (int i = 0; i < 3; i++) { q.moveTo(3, y[i]); q.lineTo(x[i] - 2.4f, y[i]); q.moveTo(x[i] + 2.4f, y[i]); q.lineTo(21, y[i]); q.addCircle(x[i], y[i], 2.4f, android.graphics.Path.Direction.CW); } }
+            else if (k == 7) { q.moveTo(12, 4); q.lineTo(12, 20); q.moveTo(4, 12); q.lineTo(20, 12); }
             else { q.moveTo(4, 6); q.lineTo(20, 6); q.moveTo(6, 6); q.lineTo(7, 21); q.lineTo(17, 21); q.lineTo(18, 6); q.moveTo(9, 6); q.lineTo(9, 3); q.lineTo(15, 3); q.lineTo(15, 6); }
             c.drawPath(q, p);
         }
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); Glass.add(this); }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.remove(this); }
     }
 
     /** A pill in a row of choices. */
