@@ -90,12 +90,16 @@ final class Stage implements Choreographer.FrameCallback {
     void detach() { sync(() -> { surface = false; if (egl != null) egl.buffer(1, 1); }); }
 
     /** Draws before returning, when Android asks for a frame at once. */
-    void drawNow() { sync(() -> { if (!dead) { dirty = true; now(); } }); }
+    void drawNow() { sync(() -> { if (!dead) { dirty = true; now(); } }, 200); }
 
-    private void sync(Runnable r) {
+    /** One frame although nobody is looking: it is the first thing seen when the screen lights again. */
+    void paint() { h.post(() -> { if (!dead) { dirty = true; now(); } }); }
+
+    private void sync(Runnable r) { sync(r, 600); }
+    private void sync(Runnable r, int ms) {
         CountDownLatch l = new CountDownLatch(1);
         if (!h.post(() -> { try { r.run(); } finally { l.countDown(); } })) return;
-        try { l.await(600, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        try { l.await(ms, TimeUnit.MILLISECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
     void close() {
@@ -105,7 +109,7 @@ final class Stage implements Choreographer.FrameCallback {
             h.removeCallbacksAndMessages(null);
             if (cho != null) cho.removeFrameCallback(this);
             // Gone for good: a late detach() may still be waiting in line and must not touch it.
-            if (egl != null) { egl.close(); egl = null; }
+            if (egl != null) { for (Painter.Tex x : tex.values()) x.free(); tex.clear(); if (painter != null) painter.close(); egl.close(); egl = null; }
             th.quitSafely();
         });
     }
@@ -115,10 +119,16 @@ final class Stage implements Choreographer.FrameCallback {
 
     void look(Look l) { Look k = l.copy(); h.post(() -> { wanted = k; settle(); }); }
 
+    /** Photos likely to be wanted next, ready before the finger moves. */
+    private volatile java.util.Set<String> near = java.util.Collections.emptySet(), needed = java.util.Collections.emptySet();
+    void near(String... ids) { h.post(() -> { near = new HashSet<>(java.util.Arrays.asList(ids)); settle(); }); }
+
     /** The new design takes over once its photo is ready; until then the old one stays, so there is never a black frame. */
     private void settle() {
         if (dead || egl == null || wanted == null) return;
         String need = wanted.pack[scene];
+        for (String s : wanted.pack) have(s);
+        for (String s : near) have(s);
         if (tex.containsKey(need)) {
             boolean same = look != null && look.pack[scene].equals(need);
             Look old = look;
@@ -130,25 +140,32 @@ final class Stage implements Choreographer.FrameCallback {
             dirty = true; kick();
             if (old == null && onReady != null) ui.post(onReady);
         }
+        needed = new HashSet<>(java.util.Arrays.asList(wanted.pack));
         fetch(need);
         for (String s : wanted.pack) fetch(s);
+        if (tex.containsKey(need)) for (String s : near) fetch(s);
         // Photos no scene needs any more.
         HashSet<String> keep = new HashSet<>(java.util.Arrays.asList(wanted.pack));
+        keep.addAll(near);
         if (look != null) keep.addAll(java.util.Arrays.asList(look.pack));
         if (t < 1 && fromPack != null) keep.add(fromPack);
         java.util.Iterator<Painter.Tex> i = tex.values().iterator();
         while (i.hasNext()) { Painter.Tex x = i.next(); if (!keep.contains(x.id)) { x.free(); i.remove(); } }
     }
 
+    private void have(String s) { if (!s.isEmpty() && !tex.containsKey(s)) { Painter.Tex x = Painter.take(s); if (x != null) tex.put(s, x); } }
+
     private void fetch(String id) {
         if (id.isEmpty() || tex.containsKey(id) || !loading.add(id)) return;
         int sw = w > 0 ? w : c.getResources().getDisplayMetrics().widthPixels;
         IO.execute(() -> {
-            Pack p = Pack.load(c, id, sw);
+            // Swiped past already: no time lost on it.
+            boolean stale = !needed.contains(id) && !near.contains(id);
+            Pack p = stale ? null : Pack.load(c, id, sw);
             if (!h.post(() -> {
                 loading.remove(id);
-                if (p == null) return;
-                if (!dead && egl != null) { tex.put(id, painter.upload(id, p)); settle(); }
+                if (p == null) { if (stale && !dead && (needed.contains(id) || near.contains(id))) fetch(id); return; }
+                if (!dead && egl != null) { if (!tex.containsKey(id)) tex.put(id, Painter.share(painter.upload(id, p))); settle(); }
                 p.recycle();
             }) && p != null) p.recycle();
         });
@@ -164,7 +181,7 @@ final class Stage implements Choreographer.FrameCallback {
             if (look == null || cur == null) return;
             if (!animate) { t = 1; cur = Painter.scene(look, s); shown = look.pack[s]; dirty = true; kick(); settle(); return; }
             left = null;
-            move(was, s == Look.AOD ? 620 : old == Look.AOD ? 900 : 760);
+            move(was, s == Look.AOD ? 560 : s == Look.HOME ? 430 : old == Look.AOD ? 620 : 600);
         });
     }
 
@@ -221,10 +238,11 @@ final class Stage implements Choreographer.FrameCallback {
     @Override public void doFrame(long ns) {
         posted = false;
         if (!surface || !visible || look == null) return;
-        long now = SystemClock.uptimeMillis();
-        float dt = last == 0 ? .016f : Math.min(.05f, (now - last) / 1000f);
-        last = now;
-        if (sway && !still) { float s = (now - t0) / 1000f; gx = (float) Math.sin(s * .9) * .75f; gy = (float) Math.cos(s * .7) * .45f; }
+        // The time of the screen refresh, not of this call: steps of exactly one frame are what makes movement look smooth.
+        long now = ns / 1_000_000;
+        float dt = last == 0 ? .012f : Math.min(.05f, (ns - last) / 1e9f);
+        last = ns;
+        if (sway && !still) { float s = (SystemClock.uptimeMillis() - t0) / 1000f; gx = (float) Math.sin(s * .9) * .75f; gy = (float) Math.cos(s * .7) * .45f; }
         // On the always-on scene the picture wanders a few pixels every minute, so nothing burns into the screen.
         double min = System.currentTimeMillis() / 60_000 % 1440;
         float wx = scene == Look.AOD ? (float) Math.sin(min * 1.7) * .4f : gx + page, wy = scene == Look.AOD ? (float) Math.cos(min * 1.1) * .4f : gy;
@@ -268,7 +286,8 @@ final class Stage implements Choreographer.FrameCallback {
                 GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
                 painter.draw(look, now, cur, tx, ty, -dolly * .6f, e * .999f, left != null ? side : .5f, left != null ? .5f : .66f, time, w, hh, true, false);
                 GLES20.glDisable(GLES20.GL_BLEND);
-                egl.swap();
+                if (!egl.swap()) surface = false;
+                measure((System.nanoTime() - a) / 1e6f);
                 return;
             }
         } else { cur = to; dolly = 0; }
@@ -280,7 +299,7 @@ final class Stage implements Choreographer.FrameCallback {
     /** On a phone whose graphics cannot keep up, ask once for a slightly smaller surface instead of stuttering. */
     private void measure(float ms) {
         if (ms > 21) slowRun++; else if (++fastRun > 120) { slowRun = fastRun = 0; }
-        if (slowRun > 45 && onSlow != null) { Slow s = onSlow; onSlow = null; ui.post(s::slow); }
+        if (slowRun > 22 && onSlow != null) { Slow s = onSlow; onSlow = null; ui.post(s::slow); }
     }
 
     /** Where the digits are on the screen now, for dragging them: centre and half size, 0..1. */

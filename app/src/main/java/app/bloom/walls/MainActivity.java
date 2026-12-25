@@ -137,46 +137,31 @@ public class MainActivity extends Activity {
 
     private Runnable skip;
 
-    /** The wallpaper waits in the dark with only its edges lit, the name appears, and the light comes on. */
+    /** The flower opens over the wallpaper, which is already alive behind it. */
     private void play() {
         opening = true;
         String own = P.s(P.INTRO_PHOTO, "");
-        Look l = own.isEmpty() ? looks.get(at) : Look.of(own);
         live.stage.bare = true;
-        live.stage.scene(Look.AOD, false);
-        live.stage.look(l);
-        home.setAlpha(0); dock.setAlpha(0); dock.setTranslationY(Ui.dp(60)); home.setTranslationY(Ui.dp(24));
-        TextView w = Ui.text(this, "bloom", 38, Ui.Type.brand, 0xFFFFFFFF);
-        w.setGravity(Gravity.CENTER);
-        w.setLetterSpacing(.22f); w.setAlpha(0);
-        w.setShadowLayer(34, 0, 0, 0xB3000000);
-        FrameLayout f = new FrameLayout(this);
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        p.bottomMargin = (int) (getResources().getDisplayMetrics().heightPixels * .20f);
-        f.addView(w, p);
-        f.setContentDescription("Skip the opening");
-        root.addView(f, new FrameLayout.LayoutParams(-1, -1));
-        android.animation.ValueAnimator v = android.animation.ValueAnimator.ofFloat(0, 1).setDuration(1300);
-        v.setInterpolator(Ui.EASE);
-        v.addUpdateListener(x -> { float k = (float) x.getAnimatedValue(); w.setLetterSpacing(.30f - .24f * k); w.setAlpha(Math.min(1, k * 1.5f)); });
-        v.start();
-        boolean[] done = {false};
-        skip = () -> {
-            if (done[0]) return;
-            done[0] = true;
+        live.stage.scene(Look.HOME, false);
+        live.stage.look(own.isEmpty() ? looks.get(at) : Look.of(own));
+        home.setAlpha(0); dock.setAlpha(0); dock.setTranslationY(Ui.dp(70)); home.setTranslationY(Ui.dp(30));
+        Opening[] o = new Opening[1];
+        Runnable enter = () -> {
+            if (isDestroyed()) return;
             if (!own.isEmpty()) live.stage.look(looks.get(at));
             live.stage.bare = false;
             live.stage.scene(scene, true);
-            f.setClickable(false);
-            f.animate().alpha(0).setDuration(420).withEndAction(() -> root.removeView(f)).start();
-            home.animate().alpha(1).translationY(0).setStartDelay(260).setDuration(620).setInterpolator(Ui.EASE).start();
-            dock.animate().alpha(1).translationY(0).setStartDelay(320).setDuration(700).setInterpolator(Ui.EASE).withEndAction(dock::invalidate).start();
+            home.animate().alpha(1).translationY(0).setStartDelay(180).setDuration(560).setInterpolator(Ui.EASE).start();
+            dock.animate().alpha(1).translationY(0).setStartDelay(260).setDuration(640).setInterpolator(Ui.EASE).withEndAction(dock::invalidate).start();
             opening = false;
             if (!P.b("swiped", false)) h.postDelayed(() -> say("Swipe for more"), 1200);
         };
-        f.setOnClickListener(x -> skip.run());
-        live.stage.onReady = () -> { if (!own.isEmpty()) h.postDelayed(() -> { if (!done[0]) live.stage.scene(Look.LOCK, true); }, 500); h.postDelayed(skip, own.isEmpty() ? 1050 : 1900); };
-        h.postDelayed(skip, 3200);
+        // The user's own opening photo gets a moment to itself first.
+        o[0] = new Opening(this, () -> { if (own.isEmpty()) enter.run(); }, () -> { root.removeView(o[0]); if (!own.isEmpty()) h.postDelayed(enter, 900); });
+        root.addView(o[0], new FrameLayout.LayoutParams(-1, -1));
+        skip = o[0]::skip;
+        o[0].setOnClickListener(x -> skip.run());
+        live.stage.onReady = o[0]::ready;
     }
 
     // ---------------------------------------------------------------- home
@@ -187,9 +172,19 @@ public class MainActivity extends Activity {
         name.setText(l.name);
         dots.set(at, looks.size());
         if (move) live.stage.look(l, right);
-        io.execute(() -> { Bitmap b = Catalog.thumb(getApplicationContext(), l.pack[Look.LOCK]); h.post(() -> { if (looks.get(at) == l && !isDestroyed()) Glass.look(this, b, move); }); });
+        if (roomy == null) roomy = !((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
+        int n = looks.size();
+        if (roomy && n > 2) live.stage.near(looks.get((at + 1) % n).pack[scene], looks.get((at + n - 1) % n).pack[scene]);
+        io.execute(() -> { Bitmap b = Catalog.thumb(getApplicationContext(), l.pack[Look.LOCK]); h.post(() -> { if (looks.get(at) != l || isDestroyed()) return;
+            if (b != null) pics.put("#wall", b);
+            Glass.look(this, b, move);
+            // Everything already on the page takes the new colours too.
+            if (themed != Theme.id()) { boolean first = themed < 0; themed = Theme.id(); dock.invalidate(); wall.invalidate(); if (!first) { tint(); if (deep) settings(); } }
+        }); });
         if (move) { name.setAlpha(0); name.setTranslationX(Ui.dp(right ? 26 : -26)); name.animate().alpha(1).translationX(0).setDuration(480).setInterpolator(Ui.EASE).start(); }
     }
+
+    private void tint() { for (int i = 0; i < home.getChildCount(); i++) home.getChildAt(i).invalidate(); }
 
     private void step(int d) {
         if (opening || looks.size() < 2) return;
@@ -275,7 +270,7 @@ public class MainActivity extends Activity {
     private void calm() { if (mini != null) { mini.stage.close(); mini = null; } }
 
     private void go(int k) {
-        if (opening) skip.run();
+        if (opening) { skip.run(); if (k == 0) return; }
         boolean same = k == page;
         page = k; deep = false;
         dock.pick(k, true);
@@ -545,8 +540,9 @@ public class MainActivity extends Activity {
         top.addView(Ui.text(this, "Settings", 26, Ui.Type.bold, 0xFFFFFFFF), q);
         c.addView(top);
 
+        themes(c);
         Ui.Pane p = pane(c, "Always-on");
-        add(p, toggle(this, "Bloom lock screen", "Tap to wake", P.b(P.LOCK, true), v -> P.set(P.LOCK, v)), 0);
+        add(p, toggle(this, "Extra lock scene", "Off is fastest: one touch, then fingerprint", !P.direct(), v -> P.set(P.LOCK, v)), 0);
         add(p, toggle(this, "Match room light", null, P.b(P.AUTODIM, true), v -> P.set(P.AUTODIM, v)), 10);
         add(p, toggle(this, "Only while charging", null, P.b(P.CHARGE_ONLY, false), v -> P.set(P.CHARGE_ONLY, v)), 10);
         add(p, toggle(this, "Quiet hours", null, P.b(P.NIGHT, false), v -> { P.set(P.NIGHT, v); h.postDelayed(() -> { if (deep) settings(); }, 420); }), 10);
@@ -565,7 +561,7 @@ public class MainActivity extends Activity {
 
         p = pane(c, "Wallpaper");
         add(p, toggle(this, "Move with the phone", null, P.b(P.MOTION, true), v -> { P.set(P.MOTION, v); BloomWallpaper.changed(); }), 0);
-        add(p, toggle(this, "Clock on the lock screen", "Turn off if you see two clocks", P.b(P.SYS_CLOCK, true), v -> { P.set(P.SYS_CLOCK, v); BloomWallpaper.changed(); }), 10);
+        add(p, toggle(this, "Bloom clock on the lock screen", "Your phone shows its own there", P.b(P.SYS_CLOCK, false), v -> { P.set(P.SYS_CLOCK, v); BloomWallpaper.changed(); }), 10);
 
         LinearLayout still = chips(Ui.chip(this, "Set a still lock photo", false, () -> new Use(this, root, looks.get(at).copy()).photo()));
         add(p, still, 14);
@@ -583,6 +579,36 @@ public class MainActivity extends Activity {
         fill(pg);
         if (y > 0) pg.post(() -> pg.scrollTo(0, y));
     }
+
+    /** The app's look: colours and props behind the glass. The wallpaper itself never changes. */
+    private void themes(LinearLayout c) {
+        Ui.Pane p = pane(c, "Theme");
+        p.setPadding(0, Ui.dp(16), 0, Ui.dp(14));
+        android.widget.HorizontalScrollView s = new android.widget.HorizontalScrollView(this);
+        s.setHorizontalScrollBarEnabled(false); s.setHorizontalFadingEdgeEnabled(true); s.setFadingEdgeLength(Ui.dp(22));
+        s.setPadding(Ui.dp(16), 0, Ui.dp(6), 0);
+        LinearLayout r = Ui.row(this);
+        int now = Theme.id();
+        for (int i = 0; i < Theme.ALL.length; i++) {
+            int k = i;
+            LinearLayout one = Ui.col(this);
+            one.setGravity(Gravity.CENTER_HORIZONTAL);
+            one.addView(new Theme.Chip(this, i, i == now, i == 0 ? pics.get("#wall") : null), Ui.lp(Ui.dp(76), Ui.dp(104), 0));
+            TextView t = Ui.text(this, Theme.ALL[i].name, 13.5f, i == now ? Ui.Type.bold : Ui.Type.medium, i == now ? 0xFFFFFFFF : Ui.Skin.ink(.78f));
+            LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0); q.topMargin = Ui.dp(8);
+            one.addView(t, q);
+            one.setContentDescription(Theme.ALL[i].name + " theme"); one.setSelected(i == now);
+            one.setOnClickListener(v -> { if (Theme.id() == k) return; Ui.tap(v); P.set(P.THEME, k); themeX = s.getScrollX(); show(false, false); });
+            Ui.squish(one);
+            q = Ui.lp(-2, -2, 0); q.rightMargin = Ui.dp(10);
+            r.addView(one, q);
+        }
+        s.addView(r);
+        p.addView(s);
+        s.post(() -> s.scrollTo(themeX, 0));
+    }
+    private int themeX, themed = -1;
+    private Boolean roomy;
 
     private static String hm(int m) { return String.format(Locale.US, "%02d:%02d", m / 60, m % 60); }
     private void clock(String key, int d) { int m = P.i(key, d); new TimePickerDialog(this, (v, a, b) -> { P.set(key, a * 60 + b); settings(); }, m / 60, m % 60, android.text.format.DateFormat.is24HourFormat(this)).show(); }

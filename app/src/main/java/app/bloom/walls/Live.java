@@ -17,9 +17,12 @@ final class Live {
             stage = new Stage(c);
             getHolder().setFormat(PixelFormat.RGBA_8888);
             getHolder().addCallback(this);
-            if (P.b(P.LOW, false)) low(); else stage.onSlow = () -> { P.set(P.LOW, true); low(); };
+            if (!P.b(P.LOW, false)) stage.onSlow = () -> { P.set(P.LOW, true); size(getWidth(), getHeight()); };
         }
-        private void low() { android.util.DisplayMetrics m = getResources().getDisplayMetrics(); float k = Math.min(.75f, 810f / m.widthPixels); post(() -> { if (getWidth() > 0) getHolder().setFixedSize((int) (getWidth() * k), (int) (getHeight() * k)); }); }
+        /** The photos are 1200 wide: more pixels than full HD would only cost time. */
+        static float scale(int w) { return P.b(P.LOW, false) ? Math.min(.75f, 810f / w) : Math.min(1, 1080f / w); }
+        private void size(int w, int h) { float k = w == 0 ? 1 : scale(w); if (k < 1) getHolder().setFixedSize(Math.round(w * k), Math.round(h * k)); }
+        @Override protected void onSizeChanged(int w, int h, int a, int b) { super.onSizeChanged(w, h, a, b); size(w, h); }
         @Override public void surfaceCreated(SurfaceHolder h) { }
         @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) { stage.attach(h.getSurface(), w, hh); }
         @Override public void surfaceDestroyed(SurfaceHolder h) { stage.detach(); }

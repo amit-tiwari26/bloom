@@ -12,8 +12,8 @@ final class P {
     static final String ON = "on", BRIGHT = "bright", AUTODIM = "autodim", TIMER = "timer", CHARGE_ONLY = "chargeOnly", NIGHT = "night",
             NIGHT_FROM = "nightFrom", NIGHT_TO = "nightTo", MIN_BATT = "minBatt", POCKET = "pocket", POWER = "power", OEM_DONE = "oemDone",
             BLOCKED = "blocked", SLOW_LOCK = "slowLock", SEEN = "seen", ROUTE = "route", FAILS = "fails", FAILED_AT = "failedAt", DARK = "dark",
-            NOTES = "notes", DIM_AFTER = "dimAfter", LOCK = "bloomLock", LOOK = "look", MINE = "mine", INTRO = "intro", INTRO_PHOTO = "introPhoto",
-            MOTION = "motion", SYS_CLOCK = "sysClock", LOW = "lowRes", WELCOMED = "welcomed";
+            NOTES = "notes", DIM_AFTER = "dimAfter", LOCK = "lockStep", LOOK = "look", MINE = "mine", INTRO = "intro", INTRO_PHOTO = "introPhoto",
+            MOTION = "motion", SYS_CLOCK = "sysClock", LOW = "lowRes", WELCOMED = "welcomed", THEME = "theme";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
     static int i(String k, int d) { return sp.getInt(k, d); }
@@ -24,6 +24,9 @@ final class P {
 
     /** Off by default where budget phones often have a guessed, not real, proximity sensor. */
     static boolean pocket() { return b(POCKET, !Setup.guessesProximity()); }
+
+    /** One touch goes from always-on straight to the phone's own fingerprint or PIN; the scene in between is optional. */
+    static boolean direct() { return !b(LOCK, false); }
 
     static boolean on() { return b(ON, false); }
     static int bright() { return i(BRIGHT, 14); }

@@ -40,7 +40,7 @@ final class Use {
         sheet = (FrameLayout) p.getParent();
         sheet.setOnClickListener(v -> close());
         p.addView(Ui.text(a, "Use " + (k.name.isEmpty() ? "this" : k.name), 22, Ui.Type.bold, 0xFFFFFFFF));
-        option(p, "Everywhere", "Always-on, lock and home", true, () -> { P.set(P.LOOK, k.json()); P.set(P.ON, true); P.set(P.LOCK, true); AodService.sync(a); wallpaper(); });
+        option(p, "Everywhere", "Always-on, lock and home", true, () -> { P.set(P.LOOK, k.json()); P.set(P.ON, true); AodService.sync(a); wallpaper(); });
         option(p, "Wallpaper only", "Lock and home", false, () -> { P.set(P.LOOK, k.json()); wallpaper(); });
         if (save) option(p, "Save for later", "Keeps it under Mine", false, () -> save(true));
         return this;
