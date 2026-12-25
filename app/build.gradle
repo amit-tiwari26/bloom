@@ -45,6 +45,6 @@ dependencies {
     // Cuts the subject out of the user's own photo, on the phone.
     implementation('com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1')
     // Runs the bundled depth model, on the phone.
-    implementation('com.microsoft.onnxruntime:onnxruntime-android:1.20.0')
+    implementation('com.microsoft.onnxruntime:onnxruntime-android:1.22.0')
     implementation('androidx.recyclerview:recyclerview:1.3.2')
 }
