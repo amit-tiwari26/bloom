@@ -51,15 +51,15 @@ The always-on scene opens into the lock scene, and the lock scene opens into hom
 
 ## Set it up
 
-1. Install the APK and open a wallpaper.
-2. Tap **Use → Everywhere → Set wallpaper**.
+1. Open the APK and tap **Install**. If Play Protect says "App scan recommended", tap **Scan app**, wait a few seconds, then **Install**. ("Don't install app" ends in "App not installed".)
+2. Open a wallpaper and tap **Use → Everywhere → Set wallpaper**.
 3. On the **Always-on** page, allow the three things it lists. If "Display over other apps" is greyed out, open App info, tap ⋮, then **Allow restricted settings**.
 
 On some phones (OPPO, Xiaomi, vivo and others) you may also have to allow auto-start or showing on the lock screen.
 
 ## Good to know
 
-- Version 1.0.0 has been tested on an Android emulator only, not yet on real phones. If something is off on yours, please [open an issue](https://github.com/amit-tiwari26/bloom/issues/new) with the phone model and Android version.
+- Bloom has been tested on an Android emulator only, not yet on real phones. If something is off on yours, please [open an issue](https://github.com/amit-tiwari26/bloom/issues/new) with the phone model and Android version.
 - Android does not let apps draw on the phone's built-in always-on display. Bloom keeps the screen on and dims it instead, which uses more battery than the built-in one.
 - Your PIN or fingerprint still does the unlocking.
 - The first time you add a photo, Google Play services downloads its cutout tool once. Without it, Bloom uses the depth map.

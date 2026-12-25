@@ -25,6 +25,7 @@
     <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 
     <application
         android:name=".App"
