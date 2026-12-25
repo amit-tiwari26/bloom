@@ -35,13 +35,15 @@ final class Stage implements Choreographer.FrameCallback {
 
     private int w, hh;
     private boolean surface, visible, posted, dirty, artStale, dead;
-    private Look look, wanted;
+    private Look look, wanted, left;
     private final HashMap<String, Painter.Tex> tex = new HashMap<>();
     private final HashSet<String> loading = new HashSet<>();
 
     private int scene = Look.LOCK;
     private float[] cur, from;
     private String fromPack, shown;
+    /** Where the next design opens from: 0 left edge, 1 right edge. */
+    private float side = .5f;
     private float t = 1, dur = 1;
     private float tx, ty, vx, vy, gx, gy, page, dolly;
     private long last, lastDraw, t0 = SystemClock.uptimeMillis();
@@ -52,6 +54,8 @@ final class Stage implements Choreographer.FrameCallback {
     volatile boolean still;
     /** The phone draws its own clock on its lock screen and the user does not want two. */
     volatile boolean noLockClock;
+    /** No clock at all, for the opening. */
+    volatile boolean bare;
     Slow onSlow;
     /** Called on the main thread after the first real frame. */
     Runnable onReady;
@@ -80,13 +84,13 @@ final class Stage implements Choreographer.FrameCallback {
         });
     }
 
-    void resize(int w, int hh) { h.post(() -> { this.w = w; this.hh = hh; dirty = true; now(); }); }
+    void resize(int w, int hh) { h.post(() -> { if (dead) return; this.w = w; this.hh = hh; dirty = true; now(); }); }
 
     /** Waits until the drawing thread has let go of the surface, because Android destroys it right after. */
     void detach() { sync(() -> { surface = false; if (egl != null) egl.buffer(1, 1); }); }
 
     /** Draws before returning, when Android asks for a frame at once. */
-    void drawNow() { sync(() -> { dirty = true; now(); }); }
+    void drawNow() { sync(() -> { if (!dead) { dirty = true; now(); } }); }
 
     private void sync(Runnable r) {
         CountDownLatch l = new CountDownLatch(1);
@@ -100,10 +104,14 @@ final class Stage implements Choreographer.FrameCallback {
             if (motion != null) motion.run(false);
             h.removeCallbacksAndMessages(null);
             if (cho != null) cho.removeFrameCallback(this);
-            if (egl != null) egl.close();
+            // Gone for good: a late detach() may still be waiting in line and must not touch it.
+            if (egl != null) { egl.close(); egl = null; }
             th.quitSafely();
         });
     }
+
+    /** The next design comes in from the side the finger pulled it from. */
+    void look(Look l, boolean right) { h.post(() -> side = right ? 1 : 0); look(l); }
 
     void look(Look l) { Look k = l.copy(); h.post(() -> { wanted = k; settle(); }); }
 
@@ -116,7 +124,7 @@ final class Stage implements Choreographer.FrameCallback {
             Look old = look;
             look = wanted;
             if (old == null || cur == null) { cur = Painter.scene(look, scene); shown = need; t = 1; }
-            else if (!same) move(old.pack[scene], 850);
+            else if (!same) { left = old; painter.leave(); artStale = true; move(old.pack[scene], 820); }
             else if (t >= 1) cur = Painter.scene(look, scene);
             else from = from == null ? cur.clone() : from;
             dirty = true; kick();
@@ -155,6 +163,7 @@ final class Stage implements Choreographer.FrameCallback {
             scene = s;
             if (look == null || cur == null) return;
             if (!animate) { t = 1; cur = Painter.scene(look, s); shown = look.pack[s]; dirty = true; kick(); settle(); return; }
+            left = null;
             move(was, s == Look.AOD ? 620 : old == Look.AOD ? 900 : 760);
         });
     }
@@ -228,7 +237,7 @@ final class Stage implements Choreographer.FrameCallback {
         boolean anim = t < 1, fx = alive();
         boolean draw = dirty || anim || moving || fx && now - lastDraw >= 30;
         if (anim) t = Math.min(1, t + dt * 1000 / dur);
-        if (draw) { render(); lastDraw = now; if (anim && t >= 1) { shown = look.pack[scene]; sensors(); settle(); dirty = true; } }
+        if (draw) { render(); lastDraw = now; if (anim && t >= 1) { left = null; side = .5f; shown = look.pack[scene]; sensors(); settle(); dirty = true; } }
         if (moving || anim || fx || dirty) kick(); else last = 0;
     }
 
@@ -242,7 +251,7 @@ final class Stage implements Choreographer.FrameCallback {
         float time = (SystemClock.uptimeMillis() - t0) / 1000f % 600f;
         GLES20.glViewport(0, 0, w, hh);
         float[] to = Painter.scene(look, scene);
-        if (noLockClock && scene == Look.LOCK) to[Painter.CA] = 0;
+        if (bare || noLockClock && scene == Look.LOCK) to[Painter.CA] = 0;
         Painter.Tex now = tex.get(look.pack[scene]), old = t < 1 && fromPack != null ? tex.get(fromPack) : null;
         if (now == null) { now = old != null ? old : tex.get(shown == null ? "" : shown); if (now == null) { settle(); return; } }
         if (t < 1 && from != null) {
@@ -251,16 +260,19 @@ final class Stage implements Choreographer.FrameCallback {
             dolly = z * .20f;
             if (old != null && old != now) {
                 GLES20.glDisable(GLES20.GL_BLEND);
-                painter.draw(look, old, cur, tx, ty, dolly, 1, time, w, hh, true);
+                float[] at = left != null ? Painter.scene(left, scene) : cur;
+                if (left != null) System.arraycopy(to, 0, cur, 0, to.length);
+                if (bare) at[Painter.CA] = 0;
+                painter.draw(left != null ? left : look, old, at, tx, ty, dolly, 1, .5f, .5f, time, w, hh, true, left != null);
                 GLES20.glEnable(GLES20.GL_BLEND);
                 GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-                painter.draw(look, now, cur, tx, ty, -dolly * .6f, e * .999f, time, w, hh, true);
+                painter.draw(look, now, cur, tx, ty, -dolly * .6f, e * .999f, left != null ? side : .5f, left != null ? .5f : .66f, time, w, hh, true, false);
                 GLES20.glDisable(GLES20.GL_BLEND);
                 egl.swap();
                 return;
             }
         } else { cur = to; dolly = 0; }
-        painter.draw(look, now, cur, tx, ty, dolly, 1, time, w, hh, true);
+        painter.draw(look, now, cur, tx, ty, dolly, 1, .5f, .5f, time, w, hh, true, false);
         if (!egl.swap()) { surface = false; return; }
         measure((System.nanoTime() - a) / 1e6f);
     }

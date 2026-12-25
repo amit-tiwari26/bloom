@@ -27,11 +27,11 @@ final class Setup {
         List<Step> l = new ArrayList<>();
         if (Build.VERSION.SDK_INT >= 23)
             l.add(new Step("Display over other apps", Build.VERSION.SDK_INT >= 33
-                    ? "Lets the clock open when the screen turns off. If the switch is greyed out: open App info, tap ⋮ at the top, then Allow restricted settings."
-                    : "Lets the clock open when the screen turns off.",
+                    ? "Shows the clock when the screen turns off. Switch greyed out? App info → ⋮ → Allow restricted settings."
+                    : "Shows the clock when the screen turns off.",
                     AodService.canOverlay(a), true, () -> open(a, new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg(a)), new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))));
         if (Build.VERSION.SDK_INT >= 33)
-            l.add(new Step("Notifications", "Keeps Bloom running, and gives it a second way to show the clock.", notifs(a), true, () -> {
+            l.add(new Step("Notifications", "Keeps the clock running.", notifs(a), true, () -> {
                 if (P.b("askedNotif", false)) open(a, new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, a.getPackageName()));
                 else { P.set("askedNotif", true); a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1); }
             }));

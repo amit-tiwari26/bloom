@@ -1,21 +1,12 @@
 # Third-party work in Bloom
 
-## Photos
+## Pictures
 
-Cropped, extended and cut out for Bloom. All are CC0.
-
-| Photo | By |
-|---|---|
-| [Posing for a portrait](https://commons.wikimedia.org/wiki/File:Posing_for_a_portrait_(Unsplash).jpg) | Jonatan Pie |
-| [Red fox gazing in the direction of the setting sun](https://commons.wikimedia.org/wiki/File:Red_fox_gazing_in_the_direction_of_the_setting_sun.jpg) | Ray Hennessy |
-| [Owl](https://commons.wikimedia.org/wiki/File:Owl_(Unsplash).jpg) | Ricardo Porto rporto5169 |
-| [Tiger resting in the shade](https://commons.wikimedia.org/wiki/File:Tiger_resting_in_the_shade_(Unsplash).jpg) | Edewaa Foster edewaaf |
-| [Bear in a zoo](https://commons.wikimedia.org/wiki/File:Bear_in_a_zoo_(Unsplash).jpg) | Jessica Weiller jweiller |
-| [Watch out little tiger](https://commons.wikimedia.org/wiki/File:Watch_out_little_tiger_(Unsplash).jpg) | Markus Gombocz cernoel |
-| [Lion's look](https://commons.wikimedia.org/wiki/File:Lion%27s_look_(Unsplash).jpg) | Sergey Pesterev sickle |
-| [Long-maned lion](https://commons.wikimedia.org/wiki/File:Long-maned_lion_(Unsplash).jpg) | Amar Yashlaha pictagramar |
-| [Pensive lion](https://commons.wikimedia.org/wiki/File:Pensive_lion_(Unsplash).jpg) | Michael Spain invent53 |
-| [Roaring lion](https://commons.wikimedia.org/wiki/File:Roaring_lion_(Unsplash).jpg) | Guy Roberts moll51 |
+| Picture | By | Licence | Used in | Changes |
+|---|---|---|---|---|
+| [VulcanSphere Alter Anime-style Self-portrait (AnimagineXL 4.0 + Flux.1 Kontext)](https://commons.wikimedia.org/wiki/File:VulcanSphere_Alter_Anime-style_Self-portrait_%28AnimagineXL_4.0_+_Flux.1_Kontext%29.webp) | VulcanSphere | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Frost, Crimson | Cropped, extended and cut out |
+| [Arch-tan](https://commons.wikimedia.org/wiki/File:Arch-tan.jpg) | Ravimo | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Root, Neon Hood | Cropped, extended and cut out |
+| [Pleroma-fox-tan-shy](https://commons.wikimedia.org/wiki/File:Pleroma-fox-tan-shy.png) | Pleroma Social | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Kitsune, Lantern | New moonlit background. The changed picture is under the same licence |
 
 ## Everything else
 

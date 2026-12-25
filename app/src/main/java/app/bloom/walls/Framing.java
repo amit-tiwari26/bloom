@@ -20,29 +20,38 @@ final class Framing {
         c.drawBitmap(src, m, p);
         if (Y <= 0) return;
         // One soft veil of the photo's own top colours, laid over the empty room and melting into the picture below.
-        float r = Math.min(h * .10f, src.getHeight() * S * .2f);
+        float r = Math.min(h * .13f, src.getHeight() * S * .22f);
         int l = c.saveLayer(0, 0, w, Y + r, null);
         Bitmap e = Bitmap.createScaledBitmap(Bitmap.createBitmap(src, 0, 0, src.getWidth(), Math.max(1, Math.min(src.getHeight(), (int) (r / S)))), 60, 12, true);
         // Blended by hand: the graphics chip would draw so wide a blend in visible steps.
-        // The middle value of each third, so a bright streak at the top does not colour the whole sky.
-        int[] in = new int[3], wide = new int[540], part = new int[20 * 12], one = new int[part.length];
-        for (int t = 0; t < 3; t++) {
-            e.getPixels(part, 0, 20, t * 20, 0, 20, 12);
-            in[t] = 0xFF000000;
-            for (int q = 16; q >= 0; q -= 8) { for (int i = 0; i < part.length; i++) one[i] = part[i] >> q & 255; java.util.Arrays.sort(one); in[t] |= one[one.length * 2 / 5] << q; }
+        // Whole colours are compared, never single channels, so the sky keeps its own hue; a streak or a head at the top does not count.
+        final int Z = 4;
+        float[][] in = new float[Z][3];
+        int[] part = new int[15 * 12];
+        long[] one = new long[part.length];
+        for (int t = 0; t < Z; t++) {
+            e.getPixels(part, 0, 15, t * 15, 0, 15, 12);
+            for (int i = 0; i < part.length; i++) { int v = part[i], u = (v >> 16 & 255) * 3 + (v >> 8 & 255) * 6 + (v & 255); one[i] = (long) u << 24 | v & 0xFFFFFF; }
+            java.util.Arrays.sort(one);
+            int lo = one.length * 3 / 10, hi = one.length * 55 / 100;
+            for (int i = lo; i < hi; i++) for (int q = 0; q < 3; q++) in[t][q] += (float) (one[i] >> 16 - 8 * q & 255) / (hi - lo);
         }
+        final int A = 360, B = 240;
+        int[] wide = new int[A * B];
         java.util.Random rn = new java.util.Random(4);
-        for (int i = 0; i < 540; i++) {
-            float x = Math.max(0, Math.min(1.9999f, i / 270f)), t = x - (int) x;
+        for (int i = 0; i < A; i++) {
+            float x = Math.max(0, Math.min(Z - 1.0001f, (i + .5f) / A * Z - .5f)), t = x - (int) x;
             t = t * t * (3 - 2 * t);
-            int a = in[(int) x], b = in[(int) x + 1], v = 0;
-            float n = rn.nextFloat();
-            for (int q = 16; q >= 0; q -= 8) v |= Math.min(255, (int) ((a >> q & 255) * (1 - t) + (b >> q & 255) * t + n)) << q;
-            wide[i] = 0xFF000000 | v;
+            for (int j = 0; j < B; j++) {
+                float up = .84f + .16f * Math.min(1, j / (B * .8f));
+                int v = 0;
+                for (int q = 0; q < 3; q++) v |= Math.min(255, (int) ((in[(int) x][q] * (1 - t) + in[(int) x + 1][q] * t) * up + rn.nextFloat())) << 16 - 8 * q;
+                wide[j * A + i] = 0xFF000000 | v;
+            }
         }
-        e = Bitmap.createBitmap(wide, 540, 1, Bitmap.Config.ARGB_8888);
+        e = Bitmap.createBitmap(wide, A, B, Bitmap.Config.ARGB_8888);
         p.setShader(new android.graphics.BitmapShader(e, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
-        Matrix k = new Matrix(); k.setScale(W / 540, Y + r); k.postTranslate(X, 0);
+        Matrix k = new Matrix(); k.setScale(W / A, (Y + r) / B); k.postTranslate(X, 0);
         p.getShader().setLocalMatrix(k);
         c.drawRect(0, 0, w, Y + r, p);
         Paint q = new Paint();
