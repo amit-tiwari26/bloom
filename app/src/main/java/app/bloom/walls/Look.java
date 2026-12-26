@@ -70,7 +70,7 @@ final class Look implements Cloneable {
                     .put("x", x).put("y", y).put("size", size).put("stretch", stretch).put("spacing", spacing).put("layout", layout).put("depth", depth)
                     .put("hours", hours).put("digits", digits).put("shadow", shadow).put("above", above).put("below", below).put("text", text).put("city", city)
                     .put("tilt", tilt).put("fx", fx).put("tone", tone).put("blur", blur).put("home", home).put("aod", aod)
-                    .put("rot", rot).put("fade", fade).put("split", split).put("place", place).put("line", line).put("back", back).put("b1", b1).put("b2", b2).put("ob", ob).put("o1", o1).put("o2", o2).toString();
+                    .put("rot", rot).put("fade", fade).put("split", split).put("place", place).put("line", line).put("back", back).put("b1", b1).put("b2", b2).put("ob", ob).put("o1", o1).put("o2", o2).put("v", 2).toString();
         } catch (JSONException e) { return "{}"; }
     }
 
@@ -90,6 +90,8 @@ final class Look implements Cloneable {
             l.rot = f(o, "rot", 0); l.fade = f(o, "fade", 0); l.split = o.optBoolean("split"); l.place = o.optInt("place"); l.line = o.optInt("line");
             l.back = o.optInt("back"); l.b1 = o.optInt("b1", l.b1); l.b2 = o.optInt("b2", l.b2);
             l.ob = o.optInt("ob", -1); l.o1 = o.optInt("o1"); l.o2 = o.optInt("o2");
+            // Before 1.4 the clock on the home screen was small and stood above the subject.
+            if (o.optInt("v") < 2 && l.home == 1) l.home = 0;
         } catch (JSONException e) { android.util.Log.w("Bloom", "bad look", e); }
         return l;
     }

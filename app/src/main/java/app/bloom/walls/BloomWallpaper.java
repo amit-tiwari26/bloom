@@ -52,7 +52,7 @@ public class BloomWallpaper extends WallpaperService {
                 String a = String.valueOf(i.getAction());
                 switch (a) {
                     // The next time the screen lights, the scene opens up from the dark one.
-                    case Intent.ACTION_SCREEN_OFF: stage.scene(Look.AOD, false); stage.paint(); break;
+                    case Intent.ACTION_SCREEN_OFF: stage.scene(AodService.willShow(c) ? Look.AOD : Look.LOCK, false); stage.paint(); break;
                     case Intent.ACTION_USER_PRESENT: stage.scene(Look.HOME, !AodActivity.handed()); break;
                     case Intent.ACTION_SCREEN_ON: settle(true); break;
                     case PowerManager.ACTION_POWER_SAVE_MODE_CHANGED: saver(); break;
@@ -68,8 +68,8 @@ public class BloomWallpaper extends WallpaperService {
             km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
             pm = (PowerManager) getSystemService(POWER_SERVICE);
             stage = new Stage(BloomWallpaper.this);
-            low();
-            if (!P.b(P.LOW, false)) stage.onSlow = () -> { P.set(P.LOW, true); low(); };
+            stage.calm = true;
+            size();
             stage.scene(isPreview() || !km.isKeyguardLocked() ? Look.HOME : Look.LOCK, false);
             all.add(this);
             IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -80,7 +80,7 @@ public class BloomWallpaper extends WallpaperService {
             reload();
         }
 
-        private void low() {
+        private void size() {
             android.util.DisplayMetrics m = new android.util.DisplayMetrics();
             ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
             float k = Live.Surf.scale(Math.min(m.widthPixels, m.heightPixels));
@@ -88,7 +88,6 @@ public class BloomWallpaper extends WallpaperService {
         }
 
         void reload() {
-            stage.noLockClock = !P.b(P.SYS_CLOCK, false);
             stage.look(P.look());
             saver();
             colors = null;
@@ -105,6 +104,7 @@ public class BloomWallpaper extends WallpaperService {
         @Override public Bundle onCommand(String a, int x, int y, int z, Bundle e, boolean r) {
             if ("android.wallpaper.keyguardgoingaway".equals(a)) stage.scene(Look.HOME, !AodActivity.handed());
             else if ("android.wallpaper.wakingup".equals(a)) settle(true);
+            else if (WallpaperManager.COMMAND_TAP.equals(a)) stage.poke();
             return super.onCommand(a, x, y, z, e, r);
         }
 

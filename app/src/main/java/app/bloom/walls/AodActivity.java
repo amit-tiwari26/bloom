@@ -12,15 +12,11 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
-import android.hardware.camera2.CameraCharacteristics;
-import android.hardware.camera2.CameraManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.provider.MediaStore;
-import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
@@ -29,12 +25,10 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.TextView;
 
 /**
- * Always-on and lock screen in one window. It stays above the phone's own lock screen while the scene moves from the dark
- * always-on picture to the lock picture and, once the phone is unlocked, on to the home picture, which the live wallpaper
- * then continues. The phone's own PIN or fingerprint still does the unlocking.
+ * The always-on screen. It stays above the phone's own lock screen; a touch lights the picture up and brings the phone's
+ * fingerprint or PIN, and once that is done the scene moves on to the home picture, which the live wallpaper then continues.
  */
 public class AodActivity extends Activity implements SensorEventListener {
     static final String PREVIEW = "preview";
@@ -45,10 +39,10 @@ public class AodActivity extends Activity implements SensorEventListener {
     boolean seen;
     /** Whether a lock screen was underneath when it opened. */
     boolean overLock;
-    /** False while the dark always-on scene shows, true on the bright lock scene. */
+    /** False while the dark always-on scene shows, true once a touch has lit it up. */
     private boolean awakeScene, leaving;
     private Live.Surf live;
-    private FrameLayout root, extras;
+    private FrameLayout root;
     private View veil;
     private final Handler h = new Handler(Looper.getMainLooper());
     private PowerManager pm;
@@ -58,7 +52,7 @@ public class AodActivity extends Activity implements SensorEventListener {
     private SensorManager sensors;
     private ValueAnimator fading;
     private float shown = -1;
-    private boolean stopped, torch, ready, asked;
+    private boolean stopped, ready, asked;
     private Touch touch;
 
     @SuppressWarnings("deprecation")
@@ -75,7 +69,7 @@ public class AodActivity extends Activity implements SensorEventListener {
         // turned on, so nothing else is seen in between. Phones that do not take it that way get the usual order.
         boolean early = Build.VERSION.SDK_INT >= 27 && !preview && !pm.isInteractive();
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(!early); }
-        if (early) { h.postDelayed(this::wake, 220); h.postDelayed(() -> { if (!pm.isInteractive() && !isFinishing()) { App.log("usual order"); if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true); wake(); } }, 700); }
+        if (early) { h.postDelayed(this::wake, 160); h.postDelayed(() -> { if (!pm.isInteractive() && !isFinishing()) { App.log("usual order"); if (Build.VERSION.SDK_INT >= 27) setTurnScreenOn(true); wake(); } }, 600); }
         w.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | (early ? 0 : WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
                 | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_FULLSCREEN);
         if (App.simulateHidden() && Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(false); w.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED); }
@@ -84,14 +78,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         root = new FrameLayout(this);
         live = new Live.Surf(this);
         root.addView(live, new FrameLayout.LayoutParams(-1, -1));
-        extras = new FrameLayout(this);
-        extras.setAlpha(0);
-        TextView hint = Ui.text(this, "Swipe up", 14, Ui.Type.medium, 0xCCFFFFFF);
-        hint.setShadowLayer(12, 0, 1, 0x99000000);
-        extras.addView(hint, at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 44));
-        if (Build.VERSION.SDK_INT >= 23 && getPackageManager().hasSystemFeature("android.hardware.camera.flash")) extras.addView(new Ui.Round(this, 0, "Torch", this::torch), at(Gravity.BOTTOM | Gravity.START, 34, 74));
-        extras.addView(new Ui.Round(this, 1, "Camera", this::camera), at(Gravity.BOTTOM | Gravity.END, 34, 74));
-        root.addView(extras, new FrameLayout.LayoutParams(-1, -1));
         veil = new View(this);
         veil.setBackgroundColor(0xFF000000);
         root.addView(veil, new FrameLayout.LayoutParams(-1, -1));
@@ -103,12 +89,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         live.stage.onReady = () -> { ready = true; App.log("first picture"); veil.animate().alpha(0).setDuration(90).start(); wake(); drain(); };
         h.postDelayed(() -> veil.animate().alpha(0).setDuration(300).start(), 1500);
         begin();
-    }
-
-    private FrameLayout.LayoutParams at(int g, int side, int bottom) {
-        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(-2, -2, g);
-        p.setMargins(Ui.dp(side), 0, Ui.dp(side), Ui.dp(bottom));
-        return p;
     }
 
     @Override protected void onNewIntent(Intent i) {
@@ -150,16 +130,14 @@ public class AodActivity extends Activity implements SensorEventListener {
         lit = true; leaving = false; awakeScene = false;
         awake(true);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        h.removeCallbacks(rest);
         live.stage.look(P.look());
         asked = false;
         // The home picture dims into the dark one, so the way there is one movement and not two pictures.
         boolean flow = !preview && BloomWallpaper.active(this);
         live.stage.scene(flow ? Look.HOME : Look.AOD, false);
         live.stage.visible(true);
-        extras.setAlpha(0);
         float to = level(P.bright()) * factor;
-        if (flow && to < .2f) { brightness(.2f); bright(false, 520); } else bright(false, 0);
+        if (flow && to < .2f) { brightness(.2f); bright(false, 320); } else bright(false, 0);
         if (ready) drain();
         int timer = P.i(P.TIMER, 0);
         h.removeCallbacks(dark);
@@ -169,39 +147,21 @@ public class AodActivity extends Activity implements SensorEventListener {
     }
 
     private final Runnable dark = () -> { P.set(P.DARK, true); sleep(); };
-    private final Runnable rest = () -> toAod();
 
     /** A gentle curve: the lower half of the slider covers only the darkest levels. */
     static float level(int percent) { float x = percent / 100f; return Math.max(0.01f, x * x * 0.7f + 0.01f); }
 
     private void drain() { if (lit && !leaving && !awakeScene) live.stage.scene(Look.AOD, true); }
 
-    private void toLock() {
-        if (leaving) return;
-        if (P.direct()) { unlock(); return; }
-        awakeScene = true;
-        live.stage.still(!P.b(P.MOTION, true));
-        live.stage.scene(Look.LOCK, true);
-        extras.animate().alpha(1).setStartDelay(250).setDuration(400).start();
-        bright(true, 500);
-        touched();
-    }
-
+    /** The unlocking was given up: back to the dark picture. */
     private void toAod() {
         if (leaving || !awakeScene) return;
         awakeScene = false;
         live.stage.scene(Look.AOD, true);
-        extras.animate().alpha(0).setStartDelay(0).setDuration(250).start();
-        bright(false, 700);
-        if (torch) torch();
+        bright(false, 400);
     }
 
-    private void touched() { h.removeCallbacks(rest); if (awakeScene) h.postDelayed(rest, P.dimAfter() * 1000L); }
-
-    /** The power key was pressed on this window: swap scenes; the service lights the screen again. */
-    void power() { if (P.direct()) leave(); else if (awakeScene) toAod(); else toLock(); }
-
-    /** When the lock scene last opened into home; the wallpaper then simply takes over, without playing the move again. */
+    /** When this window last opened into home; the wallpaper then simply takes over, without playing the move again. */
     static long handedAt = -100000;
     static boolean handed() { return current != null || android.os.SystemClock.uptimeMillis() - handedAt < 2500; }
 
@@ -210,8 +170,6 @@ public class AodActivity extends Activity implements SensorEventListener {
         handedAt = android.os.SystemClock.uptimeMillis();
         if (leaving || isFinishing()) return;
         leaving = true;
-        h.removeCallbacks(rest);
-        extras.animate().alpha(0).setStartDelay(0).setDuration(160).start();
         if (fading != null) fading.cancel();
         brightness(-1);
         live.stage.scene(Look.HOME, true);
@@ -233,12 +191,10 @@ public class AodActivity extends Activity implements SensorEventListener {
         if (!km.isKeyguardLocked()) { unlocked(); return; }
         if (asked) return;
         asked = true;
-        h.removeCallbacks(rest);
-        if (P.direct()) { // the picture lights up under the finger while the phone brings its fingerprint or PIN
-            awakeScene = true;
-            bright(true, 0);
-            live.stage.scene(Look.LOCK, true);
-        }
+        // The picture lights up under the finger while the phone brings its fingerprint or PIN.
+        awakeScene = true;
+        bright(true, 0);
+        live.stage.scene(Look.LOCK, true);
         if (Build.VERSION.SDK_INT < 26) { // older phones: the window asks, and the service hears when the phone is open
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
             if (!km.isKeyguardSecure()) unlocked(); else leave();
@@ -246,26 +202,12 @@ public class AodActivity extends Activity implements SensorEventListener {
         }
         km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override public void onDismissSucceeded() { unlocked(); }
-            @Override public void onDismissCancelled() { asked = false; if (P.direct()) toAod(); else touched(); }
+            @Override public void onDismissCancelled() { asked = false; toAod(); }
             @Override public void onDismissError() { asked = false; leave(); }
         });
     }
 
-    private void torch() {
-        if (Build.VERSION.SDK_INT < 23) return;
-        try {
-            CameraManager m = (CameraManager) getSystemService(CAMERA_SERVICE);
-            for (String id : m.getCameraIdList()) if (Boolean.TRUE.equals(m.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { m.setTorchMode(id, !torch); torch = !torch; break; }
-        } catch (Exception e) { android.util.Log.w("Bloom", "no torch", e); }
-        touched();
-    }
-
-    private void camera() {
-        try { startActivity(new Intent(km.isKeyguardLocked() ? MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA_SECURE : MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)); }
-        catch (RuntimeException e) { touched(); }
-    }
-
-    /** Follows the finger: the lock scene lifts towards home as it is dragged up. */
+    /** A tap or a swipe up asks the phone to unlock. */
     private final class Swipe implements View.OnTouchListener {
         private float x0, y0;
         private VelocityTracker v;
@@ -276,27 +218,20 @@ public class AodActivity extends Activity implements SensorEventListener {
             float dy = e.getY() - y0;
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
-                    x0 = e.getX(); y0 = e.getY(); h.removeCallbacks(rest);
+                    x0 = e.getX(); y0 = e.getY();
                     if (!lit) break;
                     touch.at(x0, y0);
                     // Where screens have their fingerprint reader, the first contact already counts.
-                    if (P.direct() && !preview && y0 > w.getHeight() * .60f && Math.abs(x0 / w.getWidth() - .5f) < .24f) { Ui.tap(w); unlock(); }
-                    break;
-                case MotionEvent.ACTION_MOVE:
-                    if (awakeScene && !leaving) { live.stage.push((e.getX() - x0) / w.getWidth() * 2, dy / w.getHeight() * 2.4f); extras.setTranslationY(Math.min(0, dy * .35f)); if (!P.direct()) extras.setAlpha(Math.max(0, 1 + dy / (w.getHeight() * .3f))); }
+                    if (!preview && y0 > w.getHeight() * .60f && Math.abs(x0 / w.getWidth() - .5f) < .24f) { Ui.tap(w); unlock(); }
                     break;
                 case MotionEvent.ACTION_UP: case MotionEvent.ACTION_CANCEL:
                     v.computeCurrentVelocity(1000);
                     boolean up = e.getActionMasked() == MotionEvent.ACTION_UP && (v.getYVelocity() < -900 || dy < -w.getHeight() * .18f) && dy < -Ui.dp(30);
                     v.recycle(); v = null;
-                    live.stage.push(0, 0);
-                    extras.animate().translationY(0).setStartDelay(0).setDuration(260).setInterpolator(Ui.EASE).start();
                     if (!lit) { relight(); break; }
                     if (leaving) break;
                     if (up) unlock();
-                    else if (Math.abs(dy) < Ui.dp(12) && !awakeScene) toLock();
-                    if (awakeScene && P.direct()) touched();
-                    else if (awakeScene) { extras.animate().alpha(1).setStartDelay(0).start(); touched(); }
+                    else if (Math.abs(dy) < Ui.dp(12)) unlock();
                     break;
                 default:
             }
@@ -471,11 +406,10 @@ public class AodActivity extends Activity implements SensorEventListener {
 
     @SuppressWarnings("deprecation")
     @SuppressLint("MissingSuperCall")
-    @Override public void onBackPressed() { if (preview) leave(); else if (awakeScene) toAod(); }
+    @Override public void onBackPressed() { if (preview) leave(); else toAod(); }
 
     @Override protected void onDestroy() {
         if (current == this) current = null;
-        if (torch) torch();
         h.removeCallbacksAndMessages(null);
         live.close();
         super.onDestroy();

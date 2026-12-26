@@ -17,7 +17,7 @@ import java.util.Collections;
  * how far everything is, and the scene behind the subject is painted in from its surroundings.
  */
 final class Layers {
-    static final int W = 1200, H = 2400, MW = 540, MH = 1080, PW = 360, PH = 720, DW = 300, DH = 600;
+    static final int W = 1200, H = 2400, MW = 800, MH = 1600, PW = 500, PH = 1000, DW = 300, DH = 600;
 
     private static OrtSession kept;
 
@@ -76,7 +76,7 @@ final class Layers {
         if (line < 0) line = split(depth);
         for (int i = 0; i < m.length; i++) m[i] = clamp((d[i] - line) / .06f + .5f);
         clean(m);
-        int r = 8;
+        int r = 11;
         float[] mg = box(g, MW, MH, r), mm = box(m, MW, MH, r), gm = new float[m.length], gg = new float[m.length];
         for (int i = 0; i < m.length; i++) { gm[i] = g[i] * m[i]; gg[i] = g[i] * g[i]; }
         gm = box(gm, MW, MH, r); gg = box(gg, MW, MH, r);
@@ -137,12 +137,12 @@ final class Layers {
     static boolean write(Context c, String id, Bitmap photo, float[] mask, float[] depth) {
         float[] m = new float[mask.length], hard = new float[mask.length];
         for (int i = 0; i < m.length; i++) { float v = clamp((mask[i] - .06f) / .88f); m[i] = v < .03f ? 0 : v; hard[i] = m[i] > .05f ? 1 : 0; }
-        int R = 9;
-        float[] need = box(box(grow(hard, MW, MH, R * 2 + 2), MW, MH, 3), MW, MH, 3);
+        int R = 4;
+        float[] need = box(box(grow(hard, MW, MH, R + 4), MW, MH, 1), MW, MH, 1);
         float[] full = rgb(Bitmap.createScaledBitmap(photo, MW, MH, true));
 
         // The scene with the subject painted out.
-        float[] hole = scale(grow(hard, MW, MH, R), MW, MH, 1, PW, PH), small = rgb(Bitmap.createScaledBitmap(photo, PW, PH, true)), know = new float[PW * PH];
+        float[] hole = scale(grow(hard, MW, MH, R + 3), MW, MH, 1, PW, PH), small = rgb(Bitmap.createScaledBitmap(photo, PW, PH, true)), know = new float[PW * PH];
         for (int i = 0; i < know.length; i++) know[i] = hole[i] < .02f ? 1 : 0;
         float[] plate = fill(small, know, PW, PH, 3);
         java.util.Random rn = new java.util.Random(2);
@@ -151,7 +151,7 @@ final class Layers {
         Bitmap bp = Bitmap.createBitmap(px, PW, PH, Bitmap.Config.ARGB_8888);
 
         // The subject's own colours carried a little past its edge, so no old background shows around it.
-        float[] core = new float[m.length], band = box(box(grow(hard, MW, MH, R), MW, MH, 2), MW, MH, 2);
+        float[] core = new float[m.length], band = box(box(grow(hard, MW, MH, R), MW, MH, 1), MW, MH, 1);
         for (int i = 0; i < core.length; i++) { core[i] = m[i] > .93f ? 1 : 0; band[i] *= 1 - clamp((m[i] - .8f) / .18f); }
         float[] ext = fill(full, core, MW, MH, 3);
         int w = photo.getWidth(), h = photo.getHeight();

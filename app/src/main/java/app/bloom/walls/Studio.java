@@ -46,7 +46,7 @@ public class Studio extends Activity {
     private int sub = -1;
     private static final String[] MORE = {"Size", "Material", "Depth", "Motion", "Photos", "Text"};
     private Ui.Seg scenes;
-    private int tab, scene = Look.LOCK, slot, height;
+    private int tab, scene = Look.HOME, slot, height;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override protected void onCreate(Bundle b) {
@@ -208,7 +208,7 @@ public class Studio extends Activity {
         Bitmap[] mine = shots;
         Look base = k.copy();
         io.execute(() -> { for (int i = 0; i < v.length && !isDestroyed(); i++) {
-            if (mine[i] == null) { Look l = base.copy(); pose(l, i); mine[i] = Painter.still(this, l, Look.LOCK, 216, 432, 0, 0, true); }
+            if (mine[i] == null) { Look l = base.copy(); pose(l, i); mine[i] = Painter.still(this, l, Look.HOME, 216, 432, 0, 0, true); }
             int x = i; h.post(() -> v[x].setImageBitmap(mine[x])); } });
     }
 
@@ -312,7 +312,7 @@ public class Studio extends Activity {
 
     private void motion() {
         slide("3D movement", 0, 100, Math.round(k.tilt * 100), v -> k.tilt = v / 100f);
-        chips("Effect", new String[]{"Nothing", "Dust", "Snow", "Rain", "Embers"}, k.fx, v -> k.fx = v);
+        chips("Effect", new String[]{"Nothing", "Dust", "Snow", "Rain", "Embers", "Aura"}, k.fx, v -> k.fx = v);
         TextView t = Ui.text(this, "These use a little more battery.", 13.5f, Ui.Type.medium, Ui.Skin.ink(.68f));
         body.addView(t, Ui.top(t, 14));
     }
@@ -342,7 +342,7 @@ public class Studio extends Activity {
         body.addView(r, Ui.top(r, 8));
         if (k.set()) { View b = Ui.button(this, "Use the lock photo for all", false, () -> { k.pack = new String[]{k.pack[1], k.pack[1], k.pack[1]}; push(); fill(); }); body.addView(b, Ui.top(b, 14)); }
         seg("Always-on shows", new String[]{"Subject and clock", "Only the clock"}, k.aod, v -> { k.aod = v; show(Look.AOD); });
-        seg("Clock on the home screen", new String[]{"Same", "Small", "Hidden"}, k.home, v -> { k.home = v; show(Look.HOME); });
+        seg("Clock on the home screen", new String[]{"Large", "Small", "Hidden"}, k.home, v -> { k.home = v; show(Look.HOME); });
     }
 
     private void show(int s) { if (scene != s) { scene = s; scenes.pick(s); live.stage.scene(s, true); } }

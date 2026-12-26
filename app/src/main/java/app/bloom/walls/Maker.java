@@ -35,7 +35,7 @@ public class Maker extends Activity {
 
     private Look k;
     private int count, tab;
-    private boolean onlyHome, lockClock;
+    private boolean onlyHome;
     /** What the user has chosen by hand is not changed again when another photo comes in. */
     private boolean styled, moved;
     private Phone[] phones;
@@ -57,7 +57,6 @@ public class Maker extends Activity {
         if (s == null) { k.name = "My Bloom"; k.tilt = .75f; }
         count = b != null ? b.getInt(COUNT) : k.set() ? 3 : getIntent().getIntExtra(COUNT, 1);
         styled = moved = !first().isEmpty();
-        lockClock = P.b(P.SYS_CLOCK, false);
 
         root = new FrameLayout(this);
         root.addView(new Glass.Wall(this), new FrameLayout.LayoutParams(-1, -1));
@@ -239,10 +238,9 @@ public class Maker extends Activity {
             change.setVisibility(has && !mine ? VISIBLE : GONE);
             busy.setVisibility(mine ? VISIBLE : GONE);
             note.setVisibility(mine ? VISIBLE : GONE);
-            boolean phones = scene == Look.LOCK && has && !mine && !lockClock;
+            boolean phones = scene == Look.LOCK && has && !mine;
             clock.setVisibility(phones ? VISIBLE : GONE);
             if (phones) { Calendar n = Calendar.getInstance(); clock.setText(String.format(java.util.Locale.US, "%d:%02d", android.text.format.DateFormat.is24HourFormat(Maker.this) ? n.get(Calendar.HOUR_OF_DAY) : (n.get(Calendar.HOUR) + 11) % 12 + 1, n.get(Calendar.MINUTE))); }
-            live.stage.noLockClock = !lockClock;
             live.stage.sway = k.tilt > 0;
             if (has && !mine) {
                 live.stage.look(k);
@@ -434,9 +432,6 @@ public class Maker extends Activity {
         r.addView(new Ui.Slide(this, "Clock size", 25, 160, Math.round(k.size * 100), v -> { k.size = v / 100f; styled = moved = true; push(); }), p);
         r.addView(Ui.text(this, "A", 28, Ui.Type.bold, Ui.Skin.ink(.86f)));
         body.addView(r, Ui.top(r, 0));
-        if (count == 1 && onlyHome) return;
-        View t = MainActivity.toggle(this, "This clock on the lock screen", "Leave off if your phone shows its own there", lockClock, v -> { lockClock = v; push(); });
-        body.addView(t, Ui.top(t, 10));
     }
 
     private void place() {
@@ -500,7 +495,6 @@ public class Maker extends Activity {
         if (making >= 0) return;
         if (first().isEmpty()) { toast("Choose a photo first"); return; }
         Look l = filled();
-        P.set(P.SYS_CLOCK, lockClock);
         // One design keeps one name, so trying again never saves it twice.
         if (l.id == null || !l.id.startsWith("m_")) { l.id = "m_" + Long.toString(System.currentTimeMillis(), 36); if (l.name == null || l.name.isEmpty()) l.name = "My Bloom"; }
         k.id = l.id;

@@ -79,7 +79,7 @@ final class Setup {
     static String report(Activity a) {
         StringBuilder b = new StringBuilder("Bloom ").append(BuildConfig.VERSION_NAME).append("\n").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append(", Android ").append(Build.VERSION.RELEASE).append(" (").append(Build.DISPLAY).append(")\n");
-        b.append("On: ").append(P.on()).append(", lock: ").append(!P.direct()).append(", blocked: ").append(P.b(P.BLOCKED, false)).append(", ever shown: ").append(P.b(P.SEEN, false)).append(", route: ").append(P.i(P.ROUTE, 0)).append(", fails: ").append(P.i(P.FAILS, 0)).append(", service: ").append(AodService.alive).append("\n");
+        b.append("On: ").append(P.on()).append(", blocked: ").append(P.b(P.BLOCKED, false)).append(", ever shown: ").append(P.b(P.SEEN, false)).append(", route: ").append(P.i(P.ROUTE, 0)).append(", fails: ").append(P.i(P.FAILS, 0)).append(", service: ").append(AodService.alive).append("\n");
         for (Step s : steps(a)) b.append(s.done ? "[x] " : "[ ] ").append(s.title).append("\n");
         String why = AodService.whyNot(a);
         if (why != null) b.append("Resting because ").append(why).append("\n");
