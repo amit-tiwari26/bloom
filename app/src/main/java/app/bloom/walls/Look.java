@@ -46,7 +46,7 @@ final class Look implements Cloneable {
     /** With only the home photo changed, what stands behind the subject on the other two scenes; -1 = the same. */
     int ob = -1, o1 = 0, o2 = 0;
 
-    float tilt = .6f;
+    float tilt = 0;
     int fx = 0;
     int tone = 0;
     float blur = 0;
@@ -86,10 +86,11 @@ final class Look implements Cloneable {
             l.x = f(o, "x", l.x); l.y = f(o, "y", l.y); l.size = f(o, "size", l.size); l.stretch = f(o, "stretch", 1); l.spacing = f(o, "spacing", 0);
             l.layout = o.optInt("layout"); l.depth = o.optInt("depth"); l.hours = o.optInt("hours"); l.digits = o.optInt("digits"); l.shadow = o.optBoolean("shadow", true);
             l.above = o.optInt("above", 1); l.below = o.optInt("below"); l.text = o.optString("text"); l.city = o.optString("city");
-            l.tilt = f(o, "tilt", l.tilt); l.fx = o.optInt("fx"); l.tone = o.optInt("tone"); l.blur = f(o, "blur", 0); l.home = o.optInt("home"); l.aod = o.optInt("aod");
+            l.tone = o.optInt("tone"); l.blur = f(o, "blur", 0); l.home = o.optInt("home"); l.aod = o.optInt("aod");
             l.rot = f(o, "rot", 0); l.fade = f(o, "fade", 0); l.split = o.optBoolean("split"); l.place = o.optInt("place"); l.line = o.optInt("line");
             l.back = o.optInt("back"); l.b1 = o.optInt("b1", l.b1); l.b2 = o.optInt("b2", l.b2);
             l.ob = o.optInt("ob", -1); l.o1 = o.optInt("o1"); l.o2 = o.optInt("o2");
+            // Wallpapers stand still: movement and effects saved by an older version are left out on purpose.
             // Before 1.4 the clock on the home screen was small and stood above the subject.
             if (o.optInt("v") < 2 && l.home == 1) l.home = 0;
         } catch (JSONException e) { android.util.Log.w("Bloom", "bad look", e); }

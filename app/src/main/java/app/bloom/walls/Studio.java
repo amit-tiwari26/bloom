@@ -44,7 +44,7 @@ public class Studio extends Activity {
 
     /** Which part of More is open, or none. */
     private int sub = -1;
-    private static final String[] MORE = {"Size", "Material", "Depth", "Motion", "Photos", "Text"};
+    private static final String[] MORE = {"Size", "Material", "Depth", "Photos", "Text"};
     private Ui.Seg scenes;
     private int tab, scene = Look.HOME, slot, height;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -135,7 +135,7 @@ public class Studio extends Activity {
             LinearLayout r = Ui.row(this);
             r.addView(Ui.chip(this, "\u2039  " + MORE[sub], false, () -> { sub = -1; fill(); }));
             body.addView(r, Ui.top(r, 4));
-            switch (sub) { case 0: clock(); break; case 1: style(); break; case 2: depth(); break; case 3: motion(); break; case 4: scenes(); break; default: lines(); }
+            switch (sub) { case 0: clock(); break; case 1: style(); break; case 2: depth(); break; case 3: scenes(); break; default: lines(); }
         }
     }
 
@@ -308,13 +308,6 @@ public class Studio extends Activity {
         }
         slide("Background blur", 0, 100, Math.round(k.blur * 100), v -> k.blur = v / 100f);
         chips("Filter", new String[]{"Original", "Mono", "Warm", "Cool", "Noir", "Bloom", "Vivid"}, k.tone, v -> k.tone = v);
-    }
-
-    private void motion() {
-        slide("3D movement", 0, 100, Math.round(k.tilt * 100), v -> k.tilt = v / 100f);
-        chips("Effect", new String[]{"Nothing", "Dust", "Snow", "Rain", "Embers", "Aura"}, k.fx, v -> k.fx = v);
-        TextView t = Ui.text(this, "These use a little more battery.", 13.5f, Ui.Type.medium, Ui.Skin.ink(.68f));
-        body.addView(t, Ui.top(t, 14));
     }
 
     private void scenes() {

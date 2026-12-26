@@ -578,10 +578,8 @@ public class MainActivity extends Activity {
         add(p, new Ui.Seg(this, new String[]{"Lights the screen", "Turns it off"}, P.i(P.POWER, 0), v -> P.set(P.POWER, v)), 8);
 
         p = pane(c, "Wallpaper");
-        add(p, toggle(this, "Move with the phone", null, P.b(P.MOTION, true), v -> { P.set(P.MOTION, v); BloomWallpaper.changed(); }), 0);
-
         LinearLayout still = chips(Ui.chip(this, "Set a still lock photo", false, () -> new Use(this, root, looks.get(at).copy()).photo()));
-        add(p, still, 14);
+        add(p, still, 0);
         small(p, "For phones that refuse a live lock screen", 6);
 
         p = pane(c, "Opening");
