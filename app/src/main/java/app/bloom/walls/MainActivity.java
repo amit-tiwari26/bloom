@@ -46,7 +46,8 @@ public class MainActivity extends Activity {
     private Glass.Wall wall;
     private Live.Surf live;
     private LinearLayout home;
-    private TextView name, hint;
+    private TextView name, hint, effect;
+    private Ui.Toggle onOff;
     private Dots dots;
     private Dock dock;
     private View fade;
@@ -96,14 +97,22 @@ public class MainActivity extends Activity {
         go.rad = 27; go.setMinimumHeight(Ui.dp(54)); go.setMinimumWidth(Ui.dp(98));
         LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0); q.leftMargin = Ui.dp(10);
         r.addView(go, q);
-        home.addView(r);
+        LinearLayout e = Ui.row(this);
+        effect = Ui.text(this, "", 15, Ui.Type.medium, 0xFFFFFFFF);
+        effect.setShadowLayer(12, 0, 1, 0x99000000);
+        e.addView(effect, Ui.lp(0, -2, 1));
+        onOff = new Ui.Toggle(this, true, false, "Live effect", this::live);
+        e.addView(onOff);
+        e.setOnClickListener(v -> onOff.performClick());
+        home.addView(e);
+        home.addView(r, Ui.top(r, 14));
         root.addView(home, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         hint = Ui.text(this, "", 14, Ui.Type.medium, 0xFFFFFFFF);
         hint.setGravity(Gravity.CENTER); hint.setAlpha(0);
         hint.setShadowLayer(14, 0, 1, 0xCC000000);
         FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        f.bottomMargin = Ui.dp(206);
+        f.bottomMargin = Ui.dp(262);
         root.addView(hint, f);
 
         wall = new Glass.Wall(this);
@@ -180,6 +189,8 @@ public class MainActivity extends Activity {
         Look l = looks.get(at);
         name.setText(l.name);
         dots.set(at, looks.size());
+        effect.setText("Live effect: " + Look.FX[l.fx]);
+        onOff.flip(l.live, false);
         if (move) live.stage.look(l, right);
         if (roomy == null) roomy = !((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
         int n = looks.size();
@@ -191,6 +202,17 @@ public class MainActivity extends Activity {
             if (themed != Theme.id()) { boolean first = themed < 0; themed = Theme.id(); dock.invalidate(); wall.invalidate(); if (!first) tint(); if (page > 0) refill(); }
         }); });
         if (move) { name.setAlpha(0); name.setTranslationX(Ui.dp(right ? 26 : -26)); name.animate().alpha(1).translationX(0).setDuration(480).setInterpolator(Ui.EASE).start(); }
+    }
+
+    /** The switch above Use. The wallpaper in use follows at once. */
+    private void live(boolean on) {
+        Look l = looks.get(at);
+        l.live = on;
+        P.set("live_" + l.id, on);
+        live.stage.look(l);
+        Look now = P.look();
+        if (!P.s(P.LOOK, "").isEmpty() && now.id.equals(l.id)) { now.live = on; if (on && now.fx == 0) now.fx = l.fx; P.set(P.LOOK, now.json()); BloomWallpaper.changed(); }
+        say(on ? "Live effect on" : "Live effect off");
     }
 
     private void tint() { for (int i = 0; i < home.getChildCount(); i++) home.getChildAt(i).invalidate(); }
@@ -262,7 +284,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra(Update.SHOW, false)) h.postDelayed(() -> news(true), 300); if (i.hasExtra(PAGE)) go(i.getIntExtra(PAGE, 0)); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt(PAGE, page); b.putInt("at", at); }
-    @Override protected void onStart() { super.onStart(); started = true; live.stage.still(!P.b(P.MOTION, true)); live.stage.visible(page == 0); }
+    @Override protected void onStart() { super.onStart(); started = true; live.stage.visible(page == 0); }
     @Override protected void onStop() { super.onStop(); started = false; live.stage.visible(false); }
     @Override protected void onResume() { super.onResume(); show(false, false); if (page == 1) refill(); }
     @Override protected void onDestroy() { if (Catalog.saved == fresh) Catalog.saved = null; live.close(); io.shutdownNow(); super.onDestroy(); }

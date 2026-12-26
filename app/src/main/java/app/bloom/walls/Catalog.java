@@ -26,7 +26,7 @@ final class Catalog {
         items = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(read(c, "catalog.json"));
-            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); items.add(new Item(Look.from(o.toString()), o.optString("cat"))); }
+            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); Look l = Look.from(o.toString()); l.live = P.b("live_" + l.id, true); items.add(new Item(l, o.optString("cat"))); }
         } catch (IOException | JSONException e) { android.util.Log.e("Bloom", "catalog", e); }
     }
 
@@ -48,6 +48,9 @@ final class Catalog {
     }
 
     static List<Item> all() { return items; }
+
+    /** The effect that belongs to one of our own photos, 0 for any other. */
+    static int effect(String pack) { if (items != null) for (Item i : items) if (i.look.pack[Look.HOME].equals(pack)) return i.look.fx; return 0; }
     static Look first() { return items.isEmpty() ? new Look() : items.get(0).look.copy(); }
     static List<String> cats() { LinkedHashSet<String> s = new LinkedHashSet<>(); for (Item i : items) s.add(i.cat); return new ArrayList<>(s); }
 
