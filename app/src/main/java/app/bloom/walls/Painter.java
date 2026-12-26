@@ -43,7 +43,7 @@ final class Painter {
             + "varying vec2 uv;\n"
             + "uniform sampler2D uP,uB,uM,uD,uC,uS,uG;\n"
             + "uniform vec2 uFit,uTilt,uCc; uniform vec4 uCr,uC1,uC2,uB1,uB2,uLoc,uAc; uniform vec2 uOrg;\n"
-            + "uniform float uAsp,uZoom,uDolly,uDark,uBlur,uAng,uAlpha,uReveal,uTime,uOnly,uShade,uGlow,uFade,uCut;\n"
+            + "uniform float uAsp,uZoom,uDolly,uDark,uBlur,uAng,uAlpha,uReveal,uTime,uOnly,uShade,uGlow,uFade,uCut,uMove;\n"
             + "uniform int uMat,uTone,uFx,uClock,uBack;\n"
             + "float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }\n"
             + "vec2 img(vec2 p){ return .5+(p-.5)*uFit/uZoom; }\n"
@@ -61,7 +61,9 @@ final class Painter {
             + " if(uBack==3){ vec2 d=(u-.5)*vec2(1.,1./uAsp); float s=d.x*.857+d.y*(-.515), n=floor(s*34.), h=hash(vec2(n,3.)), h2=hash(vec2(floor(s*11.),9.)); float edge=smoothstep(.16,.62,abs(s+.02)); float k=step(1.-edge*.85,h)*(.45+.55*h2); k=max(k,.30*smoothstep(-.2,1.1,d.y)*(1.-edge)); return mix(uB2.rgb,uB1.rgb,k)*grain; }\n"
             + " if(uBack==4) return mix(uB1.rgb,uB2.rgb,smoothstep(0.,1.,u.y))*grain;\n"
             + " vec2 d=(u-vec2(.5,.42))*vec2(1.,1./uAsp); float r=length(d); return mix(uB1.rgb*1.06,uB2.rgb,smoothstep(.10,.78,r))+uB1.rgb*.35*smoothstep(.012,0.,abs(r-.40)); }\n"
-            + "vec3 back(vec2 q){ return bk(q,mix(texture2D(uP,q).rgb,texture2D(uB,q).rgb,smoothstep(.02,.35,texture2D(uM,q).g))); }\n"
+            + "vec3 back(vec2 q){ return bk(q,mix(texture2D(uP,q).rgb,texture2D(uB,q).rgb,smoothstep(.10,.60,texture2D(uM,q).g))); }\n"
+            // The photo as crisp as its original: takes back the softness that scaling to the screen adds.
+            + "vec3 crisp(vec2 q){ vec3 c=texture2D(uP,q).rgb; vec2 e=vec2(.00083,.00042); vec3 n=(texture2D(uP,q+vec2(e.x,0.)).rgb+texture2D(uP,q-vec2(e.x,0.)).rgb+texture2D(uP,q+vec2(0.,e.y)).rgb+texture2D(uP,q-vec2(0.,e.y)).rgb)*.25; return clamp(c+clamp((c-n)*.55,-.06,.06),0.,1.); }\n"
             + "vec3 soft(vec2 q){ vec2 e=vec2(.014,.007); return bk(q,(texture2D(uS,q+e).rgb+texture2D(uS,q-e).rgb+texture2D(uS,q+vec2(e.x,-e.y)).rgb+texture2D(uS,q-vec2(e.x,-e.y)).rgb)*.25); }\n"
             // How much subject there is around a point: its light on black, and its shade on the digits.
             + "float gl(vec2 q){ vec2 e=vec2(.020,.010); return (texture2D(uG,q+e).r+texture2D(uG,q-e).r+texture2D(uG,q+vec2(e.x,-e.y)).r+texture2D(uG,q-vec2(e.x,-e.y)).r)*.25; }\n"
@@ -90,24 +92,30 @@ final class Painter {
             + " for(int i=0;i<3;i++){ float f=float(i)+layer*3.; float z=1.+f*.55;\n"
             + "  if(uFx==3){ vec2 s=(p+uTilt*z*.6)*a*vec2(16./z,2.6/z); s.x+=s.y*.12; float col=floor(s.x); s.y-=uTime*(2.6+hash(vec2(col,f))*1.4); vec2 c=floor(s),o=fract(s)-.5; float h=hash(c+f*17.); float w=smoothstep(.06,.0,abs(o.x+(h-.5)*.7))*smoothstep(.5,.1,abs(o.y)); r+=w*step(.55,h)*vec3(.62,.75,.95)*.34; continue; }\n"
             + "  float n=(uFx==1?7.:9.)/z; vec2 s=(p+uTilt*z*.8)*a*n;\n"
-            + "  float t=uTime*(uFx==2?.55:uFx==4?-.75:-.10); s.y-=t*(1.+f*.18); s.x+=sin(uTime*.5+f*2.+s.y*.8)*.28;\n"
+            + "  float t=uTime*(uFx==2?.55:uFx>=4?-.75:-.10); s.y-=t*(1.+f*.18); s.x+=sin(uTime*.5+f*2.+s.y*.8)*.28;\n"
             + "  vec2 c=floor(s),o=fract(s)-.5; float h=hash(c+f*31.),h2=hash(c+f*11.+7.); o+=vec2(h-.5,h2-.5)*.6; float d=length(o);\n"
             + "  float sz=uFx==1?.05+.10*h2:uFx==2?.05+.06*h:.014+.020*h2; float b=smoothstep(sz,uFx==1?sz*.2:0.,d)*step(uFx==2?.35:.55,h);\n"
-            + "  if(uFx==1) r+=b*(.35+.35*sin(uTime*1.3+h*40.))*vec3(1.,.93,.80)*.55; else if(uFx==2) r+=b*vec3(.95,.97,1.)*.8; else r+=(b+smoothstep(sz*4.,0.,d)*.16*step(.55,h))*(.6+.4*sin(uTime*5.+h*50.))*vec3(1.,.52,.18)*.9; }\n"
+            + "  if(uFx==1) r+=b*(.35+.35*sin(uTime*1.3+h*40.))*vec3(1.,.93,.80)*.55; else if(uFx==2) r+=b*vec3(.95,.97,1.)*.8; else r+=(b+smoothstep(sz*4.,0.,d)*.16*step(.55,h))*(.6+.4*sin(uTime*5.+h*50.))*(uFx==5?mix(uC2.rgb,vec3(1.),.6):vec3(1.,.52,.18))*.9; }\n"
             + " return r; }\n"
+            // Light behind the subject: a soft beam from above, a glow that hugs the outline and wisps that drift slowly upwards.
+            + "float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y); }\n"
+            + "vec3 aura(vec2 q){ vec2 u=.5+(q-.5)*uZoom/uFit; vec2 s=vec2(u.x,u.y/uAsp); float T=uTime, n1=0., n2=0., n3=0.;\n"
+            + " for(int i=0;i<8;i++){ float t=float(i)*.7854+.39; vec2 d=vec2(cos(t),sin(t)*uAsp)*uFit; n1+=texture2D(uG,q+d*.026).r; n2+=texture2D(uG,q+d*.075+vec2(0.,.022)).r; n3+=texture2D(uG,q+d*.15+vec2(0.,.045)).r; } n1/=8.; n2/=8.; n3/=8.;\n"
+            + " float w=(vn(s*vec2(3.,1.6)+vec2(0.,T*.22))-.5)*.10; float st=vn(vec2((s.x+w)*22.,s.y*2.2+T*.55))*.6+vn(vec2((s.x+w)*52.,s.y*4.+T*.95+9.))*.4; st=smoothstep(.30,.85,st);\n"
+            + " float x=(u.x-.5+w*.35)/(.13+.10*u.y); float beam=exp(-x*x)*smoothstep(.62,.0,u.y)*(.55+.45*st); float smoke=vn(s*vec2(4.,3.)+vec2(w*4.,T*.18))*.6+vn(s*vec2(9.,7.)+vec2(3.,T*.30))*.4;\n"
+            + " float br=.92+.08*sin(T*1.3); vec3 b=uC2.rgb/max(max(uC2.r,uC2.g),max(uC2.b,.2)); return mix(b*b,vec3(1.),.42)*beam*.55+b*n3*(.30+.70*smoke)*.50*br+b*n2*(.40+.60*smoke)*.62*br+mix(b,vec3(1.),.5)*n1*n1*(.65+.35*st)*.85*br; }\n"
             + "void main(){\n"
-            + " vec2 q0=img(uv),q=q0; for(int i=0;i<4;i++) q=q0+sh(uv,texture2D(uD,q).g);\n"
-            + " vec2 f=q0; for(int i=0;i<4;i++) f=q0+sh(uv,texture2D(uD,f).r);\n"
-            + " float near=texture2D(uD,f).r, a=smoothstep(.12,.88,texture2D(uM,f).r); a*=1.-uDark*uOnly;\n"
-            + " vec3 c=back(q); if(uBlur>.01) c=mix(c,soft(q),clamp(uBlur*1.6,0.,1.)); c=tone(c); float body=gl(f); if(uBack>1) c*=1.-.34*gl(f-vec2(.02,.018))*(1.-uDark); c*=1.-uDark; float wide=max(body,.7*gl(q0-vec2(0.,.01)));\n"
-            + " c+=uAc.rgb*uDark*(1.-uOnly)*(.30*pow(smoothstep(.0,.8,wide),1.6)+.05*smoothstep(.75,.15,length((uv-vec2(.5,.42))*vec2(1.,1./uAsp))))*smoothstep(1.05,.45,uv.y);\n"
+            + " vec2 q0=img(uv),q=q0,f=q0; if(uMove>.5){ for(int i=0;i<3;i++){ q=q0+sh(uv,texture2D(uD,q).g); f=q0+sh(uv,texture2D(uD,f).r); } }\n"
+            + " float near=texture2D(uD,f).r, a=smoothstep(.18,.82,texture2D(uM,f).r); a*=1.-uDark*uOnly;\n"
+            + " vec3 c=uBack==0?mix(crisp(q),texture2D(uB,q).rgb,smoothstep(.10,.60,texture2D(uM,q).g)):back(q); if(uBlur>.01) c=mix(c,soft(q),clamp(uBlur*1.6,0.,1.)); c=tone(c); float body=uDark>.001||uBack>1?gl(f):0.; if(uBack>1) c*=1.-.34*gl(f-vec2(.02,.018))*(1.-uDark); c*=1.-uDark; \n"
+            + " if(uDark>.001) c+=uAc.rgb*uDark*(1.-uOnly)*(.30*pow(smoothstep(.0,.8,max(body,.7*gl(q0-vec2(0.,.01)))),1.6)+.05*smoothstep(.75,.15,length((uv-vec2(.5,.42))*vec2(1.,1./uAsp))))*smoothstep(1.05,.45,uv.y);\n"
             + " vec4 t=vec4(0.); vec2 cu=vec2(0.); if(uClock==1){ cu=(uv-uCr.xy)/uCr.zw; t=clk(cu);\n"
             + "  if(uShade>.5){ float s=clk(cu-vec2(.0,.010*uAsp*1.6)/uCr.zw).b; c*=1.-.34*s*(1.-uFade*.9)*(1.-t.r)*(1.-uDark); } }\n"
-            + " if(uFx>0) c+=fx(uv,1.)*(1.-uDark*.8);\n"
+            + " if(uFx>0) c+=fx(uv,1.)*(1.-uDark*.8); if(uFx==5&&a<.99){ vec3 l=aura(q0)*(1.-uDark*.55); c=c+l*(1.-c*.75); }\n"
             + " float occ=0.; vec4 nb=vec4(0.); if(uClock==1&&t.r>.02){ nb=near8(f); occ=smoothstep(.10,.85,gl(f+vec2(.012,.010)))*(1.-uDark); }\n"
             + " if(uClock==1){ vec4 k=ink(t.r,t,cu,q,uv); if(uMat==3||uMat==4) k.a*=step(.5,uGlow); k.rgb*=mix(1.,.94,uDark)*(1.-.46*occ*(1.-a)); if(nb.a>.01&&uMat!=3&&uMat!=4) k.rgb=mix(k.rgb,k.rgb*.45+nb.rgb/nb.a*.75,min(nb.a/8.,1.)*(uMat==1||uMat==2?.75:.38)*(1.-a)); c=mix(c,k.rgb,k.a);\n"
             + "  vec3 inf=mix(uC1.rgb,vec3(1.),.35); c=mix(c,inf*mix(1.,.62,uDark),t.a*.94); }\n"
-            + " vec3 s=tone(texture2D(uP,f).rgb); if(uDark>.001){ float l=dot(s,vec3(.299,.587,.114)); vec3 d=mix(vec3(l),s,1.08); d=clamp(d,0.,1.); d=mix(d,d*d*(3.-2.*d),.55)*.80;\n"
+            + " vec3 s=tone(crisp(f)); if(uDark>.001){ float l=dot(s,vec3(.299,.587,.114)); vec3 d=mix(vec3(l),s,1.08); d=clamp(d,0.,1.); d=mix(d,d*d*(3.-2.*d),.55)*.80;\n"
             + "  float rim=1.-smoothstep(.34,.90,body); d+=uAc.rgb*rim*(.10+.75*l)*.62; d*=mix(.10,1.,smoothstep(1.02,.52,uv.y)); s=mix(s,min(d,1.),uDark); } c=mix(c,s,a);\n"
             + " if(uClock==1&&uGlow<1.5){ vec4 k=ink(t.g,t,cu,f,uv); if((uMat==3||uMat==4)&&uGlow>.5) k.a*=step(.004,t.g); c=mix(c,k.rgb*mix(1.,.94,uDark),k.a); }\n"
             + " if(uFx>0) c+=fx(uv,0.)*(1.-uDark*.8)*(1.-.75*a)*.8;\n"
@@ -201,9 +209,11 @@ final class Painter {
     static final int DARK = 0, ZOOM = 1, CS = 2, CX = 3, CY = 4, CA = 5, BLUR = 6;
 
     static float[] scene(Look l, int s) {
-        boolean small = s == Look.HOME && l.home == 1;
-        return new float[]{s == Look.AOD ? 1 : 0, s == Look.AOD ? 1.09f : s == Look.LOCK ? 1.05f : 1.02f, s == Look.AOD ? .97f : small ? .5f : 1,
-                l.x, small ? Math.max(.17f, l.y * .72f) : s == Look.HOME && l.y < .5f ? l.y + .035f : l.y, s == Look.HOME && l.home == 2 ? 0 : 1, l.blur};
+        // The lock screen belongs to the phone's own clock: there only the picture shows, and ours waits behind the subject, a
+        // little lower, so that it rises from there on the way home. Always-on and home share one place, so nothing jumps.
+        boolean small = s == Look.HOME && l.home == 1, lock = s == Look.LOCK;
+        return new float[]{s == Look.AOD ? 1 : 0, s == Look.AOD ? 1.05f : 1.02f, small ? .72f : lock ? .95f : 1,
+                l.x, small ? l.y + .03f : lock ? l.y + .045f : l.y, lock || s == Look.HOME && l.home == 2 ? 0 : 1, l.blur};
     }
 
     void draw(Look l, Tex t, float[] p, float tx, float ty, float dolly, float reveal, float ox, float oy, float time, int w, int h, boolean withClock, boolean leaving) {
@@ -221,6 +231,7 @@ final class Painter {
         f("uAsp", as);
         f("uZoom", p[ZOOM] + .035f * l.tilt);
         GLES20.glUniform2f(at("uTilt"), tx * l.tilt * .075f, ty * l.tilt * .06f);
+        f("uMove", Math.abs(tx) + Math.abs(ty) > .0005f && l.tilt > 0 || Math.abs(dolly) > .0005f ? 1 : 0);
         f("uDolly", dolly); f("uDark", p[DARK]); f("uBlur", p[BLUR]); f("uReveal", reveal); f("uTime", time); f("uOnly", l.aod == 1 ? 1 : 0);
         f("uShade", l.shadow ? 1 : 0); f("uAng", (float) Math.toRadians(l.angle)); f("uAlpha", l.alpha);
         boolean rest = l.ob >= 0 && !l.pack[Look.HOME].equals(t.id);

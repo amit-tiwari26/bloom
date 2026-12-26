@@ -61,7 +61,7 @@ final class Catalog {
 
     /** Keeps a design under Create with its picture. Call away from the main thread. */
     static void save(Context c, Look l) {
-        Bitmap b = Painter.still(c, l, Look.LOCK, 360, 780, 0, 0, true);
+        Bitmap b = Painter.still(c, l, Look.HOME, 360, 780, 0, 0, true);
         if (b != null) { write(b, new File(folder(c, "thumbs"), l.id + ".webp"), 86); b.recycle(); }
         synchronized (Catalog.class) {
             List<Look> m = mine();

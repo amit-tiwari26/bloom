@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     private Dock dock;
     private View fade;
     private Use use;
-    private int page, at, scene = Look.LOCK;
+    private int page, at, scene = Look.HOME;
     private boolean started, opening;
     private final List<Look> looks = new ArrayList<>();
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
                     float s = v.getXVelocity();
                     if (Math.abs(dx) > Math.abs(dy) && (Math.abs(dx) > w.getWidth() * .22f || Math.abs(s) > 700 && Math.abs(dx) > Ui.dp(18))) step(dx < 0 ? 1 : -1);
                     else if (Math.hypot(dx, dy) < Ui.dp(10) && !opening) {
-                        scene = scene == Look.LOCK ? Look.HOME : scene == Look.HOME ? Look.AOD : Look.LOCK;
+                        scene = scene == Look.HOME ? Look.AOD : scene == Look.AOD ? Look.LOCK : Look.HOME;
                         live.stage.scene(scene, true);
                         say(new String[]{"Always-on", "Lock screen", "Home screen"}[scene]);
                     }
@@ -563,26 +563,22 @@ public class MainActivity extends Activity {
 
         themes(c);
         Ui.Pane p = pane(c, "Always-on");
-        add(p, toggle(this, "Extra lock scene", "Off is fastest: one touch, then fingerprint", !P.direct(), v -> P.set(P.LOCK, v)), 0);
-        add(p, toggle(this, "Match room light", null, P.b(P.AUTODIM, true), v -> P.set(P.AUTODIM, v)), 10);
+        add(p, toggle(this, "Match room light", null, P.b(P.AUTODIM, true), v -> P.set(P.AUTODIM, v)), 0);
         add(p, toggle(this, "Only while charging", null, P.b(P.CHARGE_ONLY, false), v -> P.set(P.CHARGE_ONLY, v)), 10);
         add(p, toggle(this, "Quiet hours", null, P.b(P.NIGHT, false), v -> { P.set(P.NIGHT, v); h.postDelayed(() -> { if (page == 2) refill(); }, 420); }), 10);
         if (P.b(P.NIGHT, false)) add(p, chips(Ui.chip(this, "From " + hm(P.i(P.NIGHT_FROM, 1410)), false, () -> clock(P.NIGHT_FROM, 1410)), Ui.chip(this, "To " + hm(P.i(P.NIGHT_TO, 360)), false, () -> clock(P.NIGHT_TO, 360))), 10);
 
         p = pane(c, "Timing");
-        small(p, "Dim after", 0);
-        add(p, new Ui.Seg(this, new String[]{"6 s", "10 s", "20 s", "30 s"}, P.i(P.DIM_AFTER, 1), v -> P.set(P.DIM_AFTER, v)), 8);
-        small(p, "Turn screen off after", 18);
+        small(p, "Turn screen off after", 0);
         int[] tm = {0, 10, 30, 60, 180};
         int now = 0;
         for (int i = 0; i < tm.length; i++) if (tm[i] == P.i(P.TIMER, 0)) now = i;
         add(p, new Ui.Seg(this, new String[]{"Never", "10 m", "30 m", "1 h", "3 h"}, now, v -> P.set(P.TIMER, tm[v])), 8);
         small(p, "Power key", 18);
-        add(p, new Ui.Seg(this, new String[]{"Wakes Bloom", "Turns off"}, P.i(P.POWER, 0), v -> P.set(P.POWER, v)), 8);
+        add(p, new Ui.Seg(this, new String[]{"Lights the screen", "Turns it off"}, P.i(P.POWER, 0), v -> P.set(P.POWER, v)), 8);
 
         p = pane(c, "Wallpaper");
         add(p, toggle(this, "Move with the phone", null, P.b(P.MOTION, true), v -> { P.set(P.MOTION, v); BloomWallpaper.changed(); }), 0);
-        add(p, toggle(this, "Bloom clock on the lock screen", "Your phone shows its own there", P.b(P.SYS_CLOCK, false), v -> { P.set(P.SYS_CLOCK, v); BloomWallpaper.changed(); }), 10);
 
         LinearLayout still = chips(Ui.chip(this, "Set a still lock photo", false, () -> new Use(this, root, looks.get(at).copy()).photo()));
         add(p, still, 14);

@@ -17,10 +17,9 @@ final class Live {
             stage = new Stage(c);
             getHolder().setFormat(PixelFormat.RGBA_8888);
             getHolder().addCallback(this);
-            if (!P.b(P.LOW, false)) stage.onSlow = () -> { P.set(P.LOW, true); size(getWidth(), getHeight()); };
         }
-        /** The photos are 1200 wide: more pixels than full HD would only cost time. */
-        static float scale(int w) { return P.b(P.LOW, false) ? Math.min(.75f, 810f / w) : Math.min(1, 1080f / w); }
+        /** Every pixel of the screen is drawn; only beyond 1440 would more of them make no difference. */
+        static float scale(int w) { return Math.min(1, 1440f / w); }
         private void size(int w, int h) { float k = w == 0 ? 1 : scale(w); if (k < 1) getHolder().setFixedSize(Math.round(w * k), Math.round(h * k)); }
         @Override protected void onSizeChanged(int w, int h, int a, int b) { super.onSizeChanged(w, h, a, b); size(w, h); }
         @Override public void surfaceCreated(SurfaceHolder h) { }

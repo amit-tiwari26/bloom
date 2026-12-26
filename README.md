@@ -11,25 +11,33 @@
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-40 MB. Free, no ads, no account, no internet permission.
+42 MB. Free, no ads, no account, no internet permission.
 
 </div>
 
 ## One design, three scenes
 
-Home dims into always-on when the screen turns off. One touch there brings the phone's own fingerprint or PIN, and the picture opens back into home.
+On home a big clock stands behind the subject. When the screen turns off, the same picture dims into always-on. The lock screen keeps only the wallpaper and your phone's own clock.
 
 | Always-on | Lock | Home |
 |:---:|:---:|:---:|
-| <img src="docs/img/frost_0.webp" width="220" alt="An anime boy with wolf ears glowing in the dark, a tall clock behind him"> | <img src="docs/img/frost_1.webp" width="220" alt="The same picture in falling snow with a glass clock behind the ears"> | <img src="docs/img/frost_2.webp" width="220" alt="The same picture with a small clock above"> |
+| <img src="docs/img/torii_aod.webp" width="220" alt="A red shrine gate glowing on black, a tall clock behind its beam"> | <img src="docs/img/torii_lock.webp" width="220" alt="The gate at sunset with only the phone's own clock"> | <img src="docs/img/torii_home.webp" width="220" alt="The home screen with a big clock behind the gate and the app icons below"> |
+
+## New in 1.4: five drawn scenes
+
+A soft light and glow move behind the subject. Touch the home screen to wake them again.
+
+| Torii | Moonlit Pagoda | Ringed Giant | Crystal | Event Horizon |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/img/torii_2.webp" width="150" alt="A red shrine gate in water at sunset, the clock behind its beam"> | <img src="docs/img/pagoda_2.webp" width="150" alt="A pagoda before a full moon, its spire in front of the clock"> | <img src="docs/img/saturn_2.webp" width="150" alt="A ringed planet covering the lower part of the clock"> | <img src="docs/img/crystal_2.webp" width="150" alt="Glowing violet crystals in front of a pink clock"> | <img src="docs/img/horizon_2.webp" width="150" alt="A black hole with a bright ring in front of the clock"> |
 
 ## Anime wallpapers inside
 
-| Kitsune | Root | Crimson |
-|:---:|:---:|:---:|
-| <img src="docs/img/kitsune_1.webp" width="220" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_1.webp" width="220" alt="A girl in a penguin hood under a dark clock on bright blue"> | <img src="docs/img/crimson_1.webp" width="220" alt="The wolf-eared boy on red with a white clock behind him"> |
+| Frost | Kitsune | Root | Crimson |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in falling snow, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> | <img src="docs/img/crimson_2.webp" width="180" alt="The wolf-eared boy on red with the clock behind him"> |
 
-Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**.
+Also inside: **Neon Hood**, **Lantern**, **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Fifteen in all.
 
 For Goku, Luffy or anyone else, add your own pictures: **Create → Add many photos**. Bloom makes a wallpaper from each one.
 

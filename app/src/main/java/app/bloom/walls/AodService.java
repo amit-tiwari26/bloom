@@ -90,21 +90,26 @@ public class AodService extends Service {
         f.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY - 1);
         registerReceiver(rx, f);
         watch(this);
-        if (!pm.isInteractive()) h.postDelayed(this::heal, 600); // closed while the clock was up: bring it back
+        if (!pm.isInteractive()) h.postDelayed(heal, 600); // closed while the clock was up: bring it back
     }
 
     /** Called by the alarm and the job: revive the service if it is gone, and the clock if only that is gone. */
     static void check(Context c) {
         if (!P.on()) return;
-        if (self != null) self.heal();
+        if (self != null) self.heal(false);
         else { App.note("restarted after the phone closed it"); sync(c); }
     }
 
     /** The screen is dark and the clock ought to be on it. */
-    private void heal() {
+    private final Runnable heal = () -> heal(false), sure = () -> heal(true);
+
+    private void heal(boolean sure) {
         if (pm.isInteractive() || launching || waiting || P.b(P.DARK, false) || whyNot(this) != null) return;
         AodActivity v = AodActivity.current;
-        if (v != null) { if (v.lit && v.up()) return; v.leave(); }
+        if (v != null && v.lit && v.up()) return;
+        // The power key may have been pressed this very moment, its message still on the way: look twice.
+        if (!sure) { h.postDelayed(this.sure, 1500); return; }
+        if (v != null) v.leave();
         App.log("bringing the clock back");
         healing = true;
         start();
@@ -206,6 +211,8 @@ public class AodService extends Service {
 
     private void screenOff() {
         App.log("screen off");
+        h.removeCallbacks(heal);
+        h.removeCallbacks(sure);
         AodActivity v = AodActivity.current;
         if (v != null && !v.seen && !v.preview) { // it opened behind the lock screen and nobody saw it
             v.leave();
@@ -215,8 +222,8 @@ public class AodService extends Service {
             if (launching) cancelLaunch();
             boolean wasLit = v.lit && !v.preview;
             if (wasLit && P.i(P.POWER, 0) == 0) {
-                // The power key moves between the always-on and the lock scene, on the same window, so nothing flickers.
-                v.power();
+                // The power key leads from always-on to the phone's own lock screen.
+                v.leave();
                 cpu.acquire(3000); // or the processor may sleep before the wake below runs
                 h.postDelayed(this::wake, 20);
                 // Some phones refuse that wake. Then the screen would stay black for good: open it afresh.
@@ -292,13 +299,13 @@ public class AodService extends Service {
         if (last == 2 && !healing) { // the silent way gets a moment first: it may work again, and it does not flash the lock screen
             route = "directly";
             if (canOverlay(this)) direct();
-            h.postDelayed(this::stubborn, 450);
+            h.postDelayed(this::stubborn, 280);
             return;
         }
         if (canOverlay(this)) {
             route = "directly";
             direct();
-            h.postDelayed(() -> { if (!coming()) fullScreen(); verdict(); }, last == 1 ? 60 : 1300);
+            h.postDelayed(() -> { if (!coming()) fullScreen(); verdict(); }, last == 1 ? 60 : 420);
         } else {
             fullScreen();
             verdict();
@@ -320,14 +327,16 @@ public class AodService extends Service {
         try { startActivity(aod(this)); } catch (RuntimeException e) { android.util.Log.w("Bloom", "direct launch failed", e); }
     }
 
-    private void verdict() {
+    private void verdict() { verdict(1100); }
+    private void verdict(int ms) {
         h.postDelayed(() -> {
+            if (ms > 1000 && coming()) { verdict(900); return; } // slow, but on its way
             // A phone that blocks everything should not light up for nothing at every lock, so after a few
             // failures in a row this route rests. The two silent ones are still tried every time.
             boolean rest = P.i(P.FAILS, 0) >= REST_AFTER && System.currentTimeMillis() - P.sp.getLong(P.FAILED_AT, 0) < REST;
             if (rest || healing) { if (rest) P.set(P.BLOCKED, true); done("blocked by the phone"); }
             else wakeThenOpen();
-        }, 1800);
+        }, ms);
     }
 
     @SuppressWarnings("deprecation")
@@ -382,7 +391,8 @@ public class AodService extends Service {
     /** One look a little later: a dark screen with no clock on it, after an attempt that went well, is put right. */
     private void guard() {
         if (!opened) return;
-        h.postDelayed(this::heal, 2500);
+        h.removeCallbacks(heal);
+        h.postDelayed(heal, 2500);
     }
 
     private void fullScreen() {
@@ -407,6 +417,9 @@ public class AodService extends Service {
     }
 
     /** All the reasons not to light the screen right now. Also re-checked every minute while it is lit. */
+    /** Always-on will take over this dark screen, so the wallpaper may already wait in its dark scene. */
+    static boolean willShow(Context c) { return self != null && shouldShow(c); }
+
     static boolean shouldShow(Context c) { return whyNot(c) == null; }
 
     /** The rule that keeps the clock away at this moment, in the user's words, or null when it may show. */
