@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
  */
 public class Maker extends Activity {
     static final String LOOK = "look", COUNT = "count";
-    private static final String[] NAMES = {"Always-on", "Lock screen", "Home screen"}, TABS = {"Font", "Size", "Place", "Colour"};
+    private static final String[] NAMES = {"Always-on", "Lock screen", "Home screen"}, TABS = {"Font", "Size", "Place", "Colour", "Live"};
     private static final int MORE = 40, FRAME = 60;
 
     private Look k;
@@ -360,7 +360,7 @@ public class Maker extends Activity {
             h.post(() -> {
                 if (gone) return;
                 // Photos and choices that arrived in the meantime stay.
-                n.pack = k.pack.clone();
+                n.pack = k.pack.clone(); n.fx = k.fx; n.live = k.live;
                 k = n;
                 fontX = -1;
                 Glass.look(this, t, true);
@@ -375,7 +375,7 @@ public class Maker extends Activity {
 
     private void fill() {
         body.removeAllViews();
-        switch (tab) { case 0: fonts(); break; case 1: size(); break; case 2: place(); break; default: colour(); }
+        switch (tab) { case 0: fonts(); break; case 1: size(); break; case 2: place(); break; case 3: colour(); break; default: effect(); }
     }
 
     private LinearLayout strip(String title, int top) {
@@ -387,6 +387,15 @@ public class Maker extends Activity {
         s.addView(r);
         body.addView(s, Ui.top(s, title == null ? top : 4));
         return r;
+    }
+
+    /** What drifts behind the subject, or nothing at all. */
+    private void effect() {
+        View t = MainActivity.toggle(this, "Live effect", "Moves behind the subject", k.live, v -> { k.live = v; if (v && k.fx == 0) k.fx = 1; push(); h.postDelayed(() -> { if (tab == 4) fill(); }, 420); });
+        body.addView(t, Ui.top(t, 0));
+        if (!k.live) return;
+        LinearLayout r = strip(null, 12);
+        for (int i = 1; i < Look.FX.length; i++) { int x = i; LinearLayout.LayoutParams p = Ui.lp(-2, -2, 0); p.rightMargin = Ui.dp(8); r.addView(Ui.chip(this, Look.FX[i], i == k.fx, () -> { k.fx = x; push(); fill(); }), p); }
     }
 
     private int fontX = -1;

@@ -44,7 +44,7 @@ public class Studio extends Activity {
 
     /** Which part of More is open, or none. */
     private int sub = -1;
-    private static final String[] MORE = {"Size", "Material", "Depth", "Photos", "Text"};
+    private static final String[] MORE = {"Size", "Material", "Depth", "Photos", "Text", "Live effect"};
     private Ui.Seg scenes;
     private int tab, scene = Look.HOME, slot, height;
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -74,7 +74,7 @@ public class Studio extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString(LOOK, k.json()); }
-    @Override protected void onStart() { super.onStart(); live.stage.still(!P.b(P.MOTION, true)); live.stage.visible(true); }
+    @Override protected void onStart() { super.onStart(); live.stage.visible(true); }
     @Override protected void onStop() { super.onStop(); live.stage.visible(false); }
     @Override protected void onDestroy() { io.shutdownNow(); live.close(); super.onDestroy(); }
     @SuppressWarnings("deprecation")
@@ -135,7 +135,7 @@ public class Studio extends Activity {
             LinearLayout r = Ui.row(this);
             r.addView(Ui.chip(this, "\u2039  " + MORE[sub], false, () -> { sub = -1; fill(); }));
             body.addView(r, Ui.top(r, 4));
-            switch (sub) { case 0: clock(); break; case 1: style(); break; case 2: depth(); break; case 3: scenes(); break; default: lines(); }
+            switch (sub) { case 0: clock(); break; case 1: style(); break; case 2: depth(); break; case 3: scenes(); break; case 4: lines(); break; default: effect(); }
         }
     }
 
@@ -308,6 +308,12 @@ public class Studio extends Activity {
         }
         slide("Background blur", 0, 100, Math.round(k.blur * 100), v -> k.blur = v / 100f);
         chips("Filter", new String[]{"Original", "Mono", "Warm", "Cool", "Noir", "Bloom", "Vivid"}, k.tone, v -> k.tone = v);
+    }
+
+    /** What drifts behind the subject, or nothing at all. */
+    private void effect() {
+        toggle("Live effect", "Moves behind the subject. Off keeps the picture still.", k.live, v -> { k.live = v; if (v && k.fx == 0) k.fx = 1; h.postDelayed(() -> { if (sub == 5) fill(); }, 420); });
+        if (k.live) chips("Which one", java.util.Arrays.copyOfRange(Look.FX, 1, Look.FX.length), k.fx - 1, v -> k.fx = v + 1);
     }
 
     private void scenes() {

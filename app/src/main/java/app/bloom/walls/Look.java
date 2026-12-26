@@ -47,7 +47,10 @@ final class Look implements Cloneable {
     int ob = -1, o1 = 0, o2 = 0;
 
     float tilt = 0;
-    int fx = 0;
+    /** What drifts behind the subject: 0 nothing, 1 glow, 2 snow, 3 rain, 4 stars, 5 petals, 6 leaves; and whether it is on. */
+    int fx = 1;
+    boolean live = true;
+    static final String[] FX = {"Nothing", "Glow", "Snow", "Rain", "Stars", "Petals", "Leaves"};
     int tone = 0;
     float blur = 0;
     /** Clock on the home screen: 0 same, 1 small, 2 hidden. */
@@ -69,8 +72,8 @@ final class Look implements Cloneable {
                     .put("font", font).put("weight", weight).put("material", material).put("c1", c1).put("c2", c2).put("angle", angle).put("alpha", alpha)
                     .put("x", x).put("y", y).put("size", size).put("stretch", stretch).put("spacing", spacing).put("layout", layout).put("depth", depth)
                     .put("hours", hours).put("digits", digits).put("shadow", shadow).put("above", above).put("below", below).put("text", text).put("city", city)
-                    .put("tilt", tilt).put("fx", fx).put("tone", tone).put("blur", blur).put("home", home).put("aod", aod)
-                    .put("rot", rot).put("fade", fade).put("split", split).put("place", place).put("line", line).put("back", back).put("b1", b1).put("b2", b2).put("ob", ob).put("o1", o1).put("o2", o2).put("v", 2).toString();
+                    .put("tilt", tilt).put("fx", fx).put("live", live).put("tone", tone).put("blur", blur).put("home", home).put("aod", aod)
+                    .put("rot", rot).put("fade", fade).put("split", split).put("place", place).put("line", line).put("back", back).put("b1", b1).put("b2", b2).put("ob", ob).put("o1", o1).put("o2", o2).put("v", 3).toString();
         } catch (JSONException e) { return "{}"; }
     }
 
@@ -90,7 +93,10 @@ final class Look implements Cloneable {
             l.rot = f(o, "rot", 0); l.fade = f(o, "fade", 0); l.split = o.optBoolean("split"); l.place = o.optInt("place"); l.line = o.optInt("line");
             l.back = o.optInt("back"); l.b1 = o.optInt("b1", l.b1); l.b2 = o.optInt("b2", l.b2);
             l.ob = o.optInt("ob", -1); l.o1 = o.optInt("o1"); l.o2 = o.optInt("o2");
-            // Wallpapers stand still: movement and effects saved by an older version are left out on purpose.
+            // Tilt stays off on purpose. A design from before 1.5.2 has no effect of its own: ours get theirs, own photos stay as they were.
+            l.fx = o.optInt("fx", 1); l.live = o.optBoolean("live", true);
+            if (o.has("v") && o.optInt("v") < 3) { int n = Catalog.effect(l.pack[HOME]); l.fx = Math.max(1, n); l.live = n > 0; }
+            l.fx = Math.max(0, Math.min(FX.length - 1, l.fx));
             // Before 1.4 the clock on the home screen was small and stood above the subject.
             if (o.optInt("v") < 2 && l.home == 1) l.home = 0;
         } catch (JSONException e) { android.util.Log.w("Bloom", "bad look", e); }

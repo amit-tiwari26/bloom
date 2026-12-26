@@ -46,11 +46,12 @@ final class Stage implements Choreographer.FrameCallback {
     private float tx, ty, vx, vy, gx, gy, page, dolly;
     private long last, t0 = SystemClock.uptimeMillis();
     private int slowRun;
-    /** Graphics that cannot keep up lose the falling effects, never the sharpness. */
+    /** Graphics that cannot keep up draw the effect less often, and at worst not at all; the picture stays sharp. */
     private boolean lite;
-    /** Snow, sparks and the like drift for a few seconds and then come to rest, so a home screen in use costs nothing. */
-    private float fxTime = 3, fxSpeed;
-    private long fxUntil;
+    /** How strong the live effect is now: it fades in and out, and is drawn at half the usual pace to spare the battery. */
+    private float fxTime = 3, fxAmt, leftAmt;
+    private long lastDraw, gap = GAP;
+    private static final long GAP = 28_000_000, SLOW = 60_000_000;
     /** On the home screen nothing sways by itself. */
     volatile boolean calm;
 
@@ -136,7 +137,7 @@ final class Stage implements Choreographer.FrameCallback {
             Look old = look;
             look = wanted;
             if (old == null || cur == null) { cur = Painter.scene(look, scene); shown = need; t = 1; }
-            else if (!same) { left = old; painter.leave(); artStale = true; move(old.pack[scene], 620); }
+            else if (!same) { left = old; leftAmt = fxAmt; fxAmt = 0; painter.leave(); artStale = true; move(old.pack[scene], 620); }
             else if (t >= 1) cur = Painter.scene(look, scene);
             else from = from == null ? cur.clone() : from;
             dirty = true; kick();
@@ -185,7 +186,6 @@ final class Stage implements Choreographer.FrameCallback {
             if (look == null || cur == null) return;
             if (!animate) { t = 1; cur = Painter.scene(look, s); shown = look.pack[s]; dirty = true; kick(); settle(); return; }
             left = null;
-            fxUntil = SystemClock.uptimeMillis() + 9000;
             move(was, s == Look.AOD ? 300 : s == Look.HOME ? 320 : 220);
         });
     }
@@ -207,7 +207,7 @@ final class Stage implements Choreographer.FrameCallback {
             visible = v;
             sensors();
             h.removeCallbacks(minute);
-            if (v) { fxUntil = SystemClock.uptimeMillis() + 9000; slowRun = 0; last = 0; dirty = true; artStale = true; minute.run(); }
+            if (v) { gap = GAP; lite = false; slowRun = 0; last = 0; dirty = true; artStale = true; minute.run(); }
         });
     }
 
@@ -238,11 +238,8 @@ final class Stage implements Choreographer.FrameCallback {
 
     private void kick() { if (!posted && surface && visible && cho != null) { posted = true; cho.postFrameCallback(this); } }
 
-    /** A touch on the home screen brings the effects back to life. */
-    void poke() { h.post(() -> { fxUntil = SystemClock.uptimeMillis() + 7000; kick(); }); }
-
-    private boolean falling() { return look != null && look.fx > 0 && !still && !lite && scene != Look.AOD && (!calm || SystemClock.uptimeMillis() < fxUntil); }
-    private boolean alive() { return falling() || fxSpeed > .01f && scene != Look.AOD || sway && !still && scene != Look.AOD; }
+    private boolean falling() { return look != null && look.fx > 0 && look.live && !still && !lite && scene != Look.AOD; }
+    private boolean alive() { return falling() || fxAmt > .01f && scene != Look.AOD || sway && !still && scene != Look.AOD; }
 
     @Override public void doFrame(long ns) {
         posted = false;
@@ -250,8 +247,8 @@ final class Stage implements Choreographer.FrameCallback {
         // The time of the screen refresh, not of this call: steps of exactly one frame are what makes movement look smooth.
         float dt = last == 0 ? .012f : Math.min(.05f, (ns - last) / 1e9f);
         if (last != 0) measure((ns - last) / 1e6f);
-        fxSpeed += ((falling() ? 1 : 0) - fxSpeed) * Math.min(1, dt * 2.2f);
-        fxTime = (fxTime + dt * fxSpeed) % 600f;
+        fxAmt += ((falling() ? 1 : 0) - fxAmt) * Math.min(1, dt * 3);
+        if (fxAmt > .01f) fxTime = (fxTime + dt) % 1800f;
         last = ns;
         if (sway && !still) { float s = (SystemClock.uptimeMillis() - t0) / 1000f; gx = (float) Math.sin(s * .9) * .75f; gy = (float) Math.cos(s * .7) * .45f; }
         // On the always-on scene the picture wanders a few pixels every minute, so nothing burns into the screen.
@@ -264,9 +261,9 @@ final class Stage implements Choreographer.FrameCallback {
         tx += (vx - tx) * k; ty += (vy - ty) * k;
         boolean moving = Math.abs(tx - ox) + Math.abs(ty - oy) > .0009f || Math.abs(wx - tx) + Math.abs(wy - ty) > .022f;
         boolean anim = t < 1, fx = alive();
-        boolean draw = dirty || anim || moving || fx;
+        boolean draw = dirty || anim || moving || fx && ns - lastDraw >= (calm || gap > GAP ? gap : GAP / 2);
         if (anim) t = Math.min(1, t + dt * 1000 / dur);
-        if (draw) { render(); if (anim && t >= 1) { left = null; side = .5f; shown = look.pack[scene]; sensors(); settle(); dirty = true; } }
+        if (draw) { lastDraw = ns; render(); if (anim && t >= 1) { left = null; side = .5f; shown = look.pack[scene]; sensors(); settle(); dirty = true; } }
         if (moving || anim || fx || dirty) kick(); else last = 0;
     }
 
@@ -291,21 +288,21 @@ final class Stage implements Choreographer.FrameCallback {
                 float[] at = left != null ? Painter.scene(left, scene) : cur;
                 if (left != null) System.arraycopy(to, 0, cur, 0, to.length);
                 if (bare) at[Painter.CA] = 0;
-                painter.draw(left != null ? left : look, old, at, tx, ty, dolly, 1, .5f, .5f, time, w, hh, true, left != null);
+                painter.draw(left != null ? left : look, old, at, tx, ty, dolly, 1, .5f, .5f, time, left != null ? leftAmt : fxAmt, w, hh, true, left != null);
                 GLES20.glEnable(GLES20.GL_BLEND);
                 GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
-                painter.draw(look, now, cur, tx, ty, -dolly * .6f, e * .999f, left != null ? side : .5f, left != null ? .5f : .66f, time, w, hh, true, false);
+                painter.draw(look, now, cur, tx, ty, -dolly * .6f, e * .999f, left != null ? side : .5f, left != null ? .5f : .66f, time, fxAmt, w, hh, true, false);
                 GLES20.glDisable(GLES20.GL_BLEND);
                 if (!egl.swap()) surface = false;
                 return;
             }
         } else { cur = to; dolly = 0; }
-        painter.draw(look, now, cur, tx, ty, dolly, 1, .5f, .5f, time, w, hh, true, false);
+        painter.draw(look, now, cur, tx, ty, dolly, 1, .5f, .5f, time, fxAmt, w, hh, true, false);
         if (!egl.swap()) surface = false;
     }
 
     /** Time between two frames in a row. Many long ones mean the graphics cannot keep up. */
-    private void measure(float ms) { if (ms > 34) { if (++slowRun > 30) lite = true; } else if (slowRun > 0) slowRun--; }
+    private void measure(float ms) { if (ms > 34) { if (++slowRun > 30) { slowRun = 0; if (gap < SLOW) gap = SLOW; else lite = true; } } else if (slowRun > 0) slowRun--; }
 
     /** Where the digits are on the screen now, for dragging them: centre and half size, 0..1. */
     float[] digits() { ClockArt a = painter == null ? null : painter.art; return a == null ? new float[]{.5f, .2f, .3f, .06f} : new float[]{a.cx, a.cy, a.hw, a.hh}; }

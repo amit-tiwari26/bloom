@@ -94,7 +94,7 @@ public class BloomWallpaper extends WallpaperService {
             if (Build.VERSION.SDK_INT >= 27) h.post(this::notifyColorsChanged);
         }
 
-        private void saver() { stage.still(pm.isPowerSaveMode() || !P.b(P.MOTION, true)); }
+        private void saver() { stage.still(pm.isPowerSaveMode()); }
 
         private void settle(boolean animate) {
             if (isPreview()) return;
@@ -104,7 +104,6 @@ public class BloomWallpaper extends WallpaperService {
         @Override public Bundle onCommand(String a, int x, int y, int z, Bundle e, boolean r) {
             if ("android.wallpaper.keyguardgoingaway".equals(a)) stage.scene(Look.HOME, !AodActivity.handed());
             else if ("android.wallpaper.wakingup".equals(a)) settle(true);
-            else if (WallpaperManager.COMMAND_TAP.equals(a)) stage.poke();
             return super.onCommand(a, x, y, z, e, r);
         }
 
