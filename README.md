@@ -11,7 +11,9 @@
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-42 MB. Free, no ads, no account, no internet permission.
+42 MB. Free, no ads, no account.
+
+From version 1.5.0 Bloom tells you when a new version is out and installs it from inside the app.
 
 </div>
 
@@ -84,7 +86,8 @@ On some phones (OPPO, Xiaomi, vivo and others) you may also have to allow auto-s
 
 ## Privacy
 
-Bloom has no internet permission. Your photos are processed on the phone.
+Your photos are processed on the phone and never leave it. Bloom goes online for one thing: it asks GitHub for the newest
+version number, and downloads that version when you tap Update. You can turn this off in Settings.
 
 ## Build
 

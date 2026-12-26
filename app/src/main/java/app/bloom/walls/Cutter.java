@@ -17,7 +17,7 @@ import com.google.mlkit.vision.segmentation.subject.SubjectSegmenterOptions;
 
 /**
  * Finds the subject of a photo with the model in Google Play services. The photo never leaves the phone:
- * Play services fetches the model once, and Bloom itself still has no internet permission.
+ * Play services fetches the model once, and Bloom itself sends no photo anywhere.
  */
 @TargetApi(24)
 final class Cutter {

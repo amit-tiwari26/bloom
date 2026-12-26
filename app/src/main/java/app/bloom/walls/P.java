@@ -13,7 +13,8 @@ final class P {
             NIGHT_FROM = "nightFrom", NIGHT_TO = "nightTo", MIN_BATT = "minBatt", POCKET = "pocket", POWER = "power", OEM_DONE = "oemDone",
             BLOCKED = "blocked", SLOW_LOCK = "slowLock", SEEN = "seen", ROUTE = "route", FAILS = "fails", FAILED_AT = "failedAt", DARK = "dark",
             NOTES = "notes", LOOK = "look", MINE = "mine", INTRO = "intro", INTRO_PHOTO = "introPhoto",
-            MOTION = "motion", WELCOMED = "welcomed", THEME = "theme";
+            MOTION = "motion", WELCOMED = "welcomed", THEME = "theme",
+            UPDATES = "updates", UPDATE = "update", UPDATE_TOLD = "updateTold", UPDATE_LATER = "updateLater", UPDATE_GO = "updateGo";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
     static int i(String k, int d) { return sp.getInt(k, d); }
