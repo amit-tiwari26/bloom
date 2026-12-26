@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     private Dock dock;
     private View fade;
     private Use use;
+    private Update.Box update;
     private int page, at, scene = Look.HOME;
     private boolean started, opening;
     private final List<Look> looks = new ArrayList<>();
@@ -130,6 +131,15 @@ public class MainActivity extends Activity {
         show(false, false);
         if (play) play(); else { live.stage.look(looks.get(at)); if (to > 0) go(to); }
         AodService.sync(this);
+        Update.schedule(this);
+        if (P.b(P.UPDATES, true)) Update.check(ok -> news(getIntent().getBooleanExtra(Update.SHOW, false)));
+    }
+
+    /** The popup waits until the opening has finished and nothing else is open. */
+    private void news(boolean now) {
+        if (isDestroyed() || update != null && update.open()) return;
+        if (opening || use != null) { h.postDelayed(() -> news(now), 900); return; }
+        if (started) update = Update.show(this, root, now);
     }
 
     // ---------------------------------------------------------------- opening
@@ -250,16 +260,17 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- pages
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.hasExtra(PAGE)) go(i.getIntExtra(PAGE, 0)); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra(Update.SHOW, false)) h.postDelayed(() -> news(true), 300); if (i.hasExtra(PAGE)) go(i.getIntExtra(PAGE, 0)); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt(PAGE, page); b.putInt("at", at); }
     @Override protected void onStart() { super.onStart(); started = true; live.stage.still(!P.b(P.MOTION, true)); live.stage.visible(page == 0); }
     @Override protected void onStop() { super.onStop(); started = false; live.stage.visible(false); }
-    @Override protected void onResume() { super.onResume(); show(false, false); if (page == 1) refill(); }
+    @Override protected void onResume() { super.onResume(); show(false, false); if (page == 1) refill(); if (update != null) update.back(); }
     @Override protected void onDestroy() { if (Catalog.saved == fresh) Catalog.saved = null; live.close(); io.shutdownNow(); super.onDestroy(); }
 
     @SuppressWarnings("deprecation")
     @SuppressLint("MissingSuperCall")
     @Override public void onBackPressed() {
+        if (update != null && update.close()) return;
         if (use != null && use.close()) { use = null; return; }
         if (opening) { skip.run(); return; }
         if (page != 0) go(0); else finish();
@@ -589,7 +600,13 @@ public class MainActivity extends Activity {
         add(p, own ? chips(pick, play, Ui.chip(this, "Remove", false, () -> { P.set(P.INTRO_PHOTO, ""); refill(); })) : chips(pick, play), 12);
 
         p = pane(c, "Bloom Walls " + BuildConfig.VERSION_NAME);
-        small(p, "No ads, no account, no internet permission. Always-on rests at 15% battery and uses more on LCD screens.", 0);
+        small(p, "No ads, no account. Bloom goes online only to look for a new version. Always-on rests at 15% battery and uses more on LCD screens.", 0);
+        add(p, toggle(this, "Tell me about new versions", null, P.b(P.UPDATES, true), v -> { P.set(P.UPDATES, v); Update.schedule(this); }), 14);
+        add(p, chips(Ui.chip(this, "Check for updates", false, () -> Update.check(ok -> {
+            if (isDestroyed()) return;
+            if (ok && Update.waiting() != null) news(true);
+            else Toast.makeText(this, ok ? "You have the newest version" : "Could not reach GitHub", Toast.LENGTH_SHORT).show();
+        }))), 12);
         add(p, chips(Ui.chip(this, "Credits", false, this::credits), Ui.chip(this, "Copy report", false, () -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Bloom", Setup.report(this))); Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show(); })), 14);
         return pg;
     }
