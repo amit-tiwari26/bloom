@@ -12,8 +12,8 @@ android {
         applicationId 'app.bloom.walls'
         minSdk 21
         targetSdk 35
-        versionCode 7
-        versionName '1.5.0'
+        versionCode 8
+        versionName '1.5.1'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     signingConfigs {
@@ -36,8 +36,10 @@ android {
             if (keyFile.exists()) signingConfig signingConfigs.release
         }
     }
-    // For trying the updater: pretends to be an older version.
-    if (project.hasProperty('older')) { defaultConfig.versionCode = 5; defaultConfig.versionName = '1.3.9' }
+    defaultConfig.buildConfigField 'String', 'UPDATES', '"' + (project.findProperty('updates') ?: 'https://github.com/amit-tiwari26/bloom/releases') + '"'
+    defaultConfig.manifestPlaceholders = [plain: project.hasProperty('updates')]
+    // For trying the updater against a server on the desk: -Pupdates=http://10.0.2.2:8000 -Pas=1.6.0 -Pcode=101
+    if (project.hasProperty('as')) { defaultConfig.versionName = project.property('as'); defaultConfig.versionCode = project.property('code') as int }
     // A private build can bring its own set of wallpapers.
     // Its higher number keeps a public build from installing over it.
     if (project.hasProperty('wallpapers')) {

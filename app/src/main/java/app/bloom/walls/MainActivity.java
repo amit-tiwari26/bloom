@@ -264,13 +264,13 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt(PAGE, page); b.putInt("at", at); }
     @Override protected void onStart() { super.onStart(); started = true; live.stage.still(!P.b(P.MOTION, true)); live.stage.visible(page == 0); }
     @Override protected void onStop() { super.onStop(); started = false; live.stage.visible(false); }
-    @Override protected void onResume() { super.onResume(); show(false, false); if (page == 1) refill(); if (update != null) update.back(); }
+    @Override protected void onResume() { super.onResume(); show(false, false); if (page == 1) refill(); }
     @Override protected void onDestroy() { if (Catalog.saved == fresh) Catalog.saved = null; live.close(); io.shutdownNow(); super.onDestroy(); }
 
     @SuppressWarnings("deprecation")
     @SuppressLint("MissingSuperCall")
     @Override public void onBackPressed() {
-        if (update != null && update.close()) return;
+        if (update != null && update.back()) return;
         if (use != null && use.close()) { use = null; return; }
         if (opening) { skip.run(); return; }
         if (page != 0) go(0); else finish();
