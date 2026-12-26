@@ -54,7 +54,7 @@ public class Maker extends Activity {
         super.onCreate(b);
         String s = b != null ? b.getString(LOOK) : getIntent().getStringExtra(LOOK);
         k = s == null ? new Look() : Look.from(s);
-        if (s == null) { k.name = "My Bloom"; k.tilt = .75f; }
+        if (s == null) { k.name = "My Bloom"; }
         count = b != null ? b.getInt(COUNT) : k.set() ? 3 : getIntent().getIntExtra(COUNT, 1);
         styled = moved = !first().isEmpty();
 
@@ -111,9 +111,6 @@ public class Maker extends Activity {
         body.setPadding(0, Ui.dp(6), 0, 0);
         c.addView(f, Ui.lp(-1, Ui.dp(162), 0));
 
-        View deep = MainActivity.toggle(this, "Make it 3D", "Moves when you tilt the phone", k.tilt > 0, v -> { k.tilt = v ? .75f : 0; push(); });
-        deep.setMinimumHeight(Ui.dp(54));
-        c.addView(deep, Ui.lp(-1, -2, 0));
         if (count == 1) {
             Ui.Seg where = new Ui.Seg(this, new String[]{"Home + lock screen", "Only home screen"}, 0, v -> onlyHome = v == 1);
             where.dark = true;

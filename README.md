@@ -2,7 +2,7 @@
 
 # BLOOM
 
-**Live wallpapers where the time stands behind the picture, in real 3D.**
+**Wallpapers where the time stands behind the picture.**
 
 [![Release](https://img.shields.io/github/v/release/amit-tiwari26/bloom?color=8e3bff&label=release)](https://github.com/amit-tiwari26/bloom/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/amit-tiwari26/bloom/total?color=c9a3ff&label=downloads)](https://github.com/amit-tiwari26/bloom/releases)
@@ -25,8 +25,6 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 
 ## New in 1.4: five drawn scenes
 
-A soft light and glow move behind the subject. Touch the home screen to wake them again.
-
 | Torii | Moonlit Pagoda | Ringed Giant | Crystal | Event Horizon |
 |:---:|:---:|:---:|:---:|:---:|
 | <img src="docs/img/torii_2.webp" width="150" alt="A red shrine gate in water at sunset, the clock behind its beam"> | <img src="docs/img/pagoda_2.webp" width="150" alt="A pagoda before a full moon, its spire in front of the clock"> | <img src="docs/img/saturn_2.webp" width="150" alt="A ringed planet covering the lower part of the clock"> | <img src="docs/img/crystal_2.webp" width="150" alt="Glowing violet crystals in front of a pink clock"> | <img src="docs/img/horizon_2.webp" width="150" alt="A black hole with a bright ring in front of the clock"> |
@@ -35,7 +33,7 @@ A soft light and glow move behind the subject. Touch the home screen to wake the
 
 | Frost | Kitsune | Root | Crimson |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in falling snow, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> | <img src="docs/img/crimson_2.webp" width="180" alt="The wolf-eared boy on red with the clock behind him"> |
+| <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in a snowy forest, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> | <img src="docs/img/crimson_2.webp" width="180" alt="The wolf-eared boy on red with the clock behind him"> |
 
 Also inside: **Neon Hood**, **Lantern**, **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Fifteen in all.
 
@@ -63,7 +61,7 @@ Eight in all, in **Settings → Theme**: Wallpaper (takes its colours from your 
 
 ## What it does
 
-- **3D scenes.** Every photo has its own depth map. Tilt the phone and the subject, the clock and the background move apart.
+- **Depth.** The subject is cut out of every photo, so the clock stands behind it. The wallpaper itself does not move.
 - **Your own photos.** Pick one, three (always-on, lock, home), many at once, or a ZIP. Bloom cuts out the subject and looks for a place where the clock stays readable.
 - **Eight poster styles**, then change anything: 23 fonts, eight materials (solid, liquid glass, frosted, neon, outline, chrome, clay, prism), any colour, size, turn, fade and background.
 - **Hours and minutes** can have their own colours. Hindi numerals too.

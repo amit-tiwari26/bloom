@@ -174,7 +174,6 @@ public class Batch extends Activity {
         for (int i = 0; i < order.length; i++) {
             Look l = Look.of("m_" + id.substring(2));
             l.pack = new String[]{id, id, id};
-            l.tilt = .75f;
             float got = Poster.apply(this, l, order[(n + i) % order.length], pal);
             if (!sure) l.back = 0;
             if (got > most) { most = got; best = l; }
