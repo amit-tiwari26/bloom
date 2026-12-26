@@ -11,7 +11,7 @@
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-42 MB. Free, no ads, no account.
+47 MB. Free, no ads, no account.
 
 Bloom tells you when a new version is out. Tap Update and your browser downloads it.
 
@@ -25,6 +25,16 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/torii_aod.webp" width="220" alt="A red shrine gate glowing on black, a tall clock behind its beam"> | <img src="docs/img/torii_lock.webp" width="220" alt="The gate at sunset with only the phone's own clock"> | <img src="docs/img/torii_home.webp" width="220" alt="The home screen with a big clock behind the gate and the app icons below"> |
 
+## New in 1.5.3
+
+| Spirit Fox | Violet Rain | Moon Blossom | Sunset Hills |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/fox_2.webp" width="180" alt="A giant white fox with red eyes behind a red-haired man, the clock behind its ears"> | <img src="docs/img/rain_2.webp" width="180" alt="A red-haired woman looking up into violet rain, the clock behind her head"> | <img src="docs/img/bough_2.webp" width="180" alt="Branches with blue flowers crossing the clock on a moonlit night"> | <img src="docs/img/hills_2.webp" width="180" alt="Bright layered hills in front of the clock and a pale sun"> |
+
+| Eclipse | Campfire | Lava Planet | Golden Rings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/eclipse_2.webp" width="180" alt="An astronaut helmet on a porch, the clock beside a glowing eclipse"> | <img src="docs/img/camp_2.webp" width="180" alt="A colourful campfire rising in front of the clock"> | <img src="docs/img/lava_2.webp" width="180" alt="A ringed planet with glowing cracks covering the lower part of the clock"> | <img src="docs/img/rings_2.webp" width="180" alt="Wide planet rings sweeping in front of the clock"> |
+
 ## Drawn scenes
 
 | Torii | Moonlit Pagoda | Ringed Giant | Crystal | Event Horizon |
@@ -37,7 +47,7 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in a snowy forest, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> |
 
-Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Twelve in all.
+Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Twenty in all.
 
 For Goku, Luffy or anyone else, add your own pictures: **Create → Add many photos**. Bloom makes a wallpaper from each one.
 

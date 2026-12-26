@@ -282,7 +282,7 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- pages
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra(Update.SHOW, false)) h.postDelayed(() -> news(true), 300); if (i.hasExtra(PAGE)) go(i.getIntExtra(PAGE, 0)); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra(Update.SHOW, false)) h.postDelayed(() -> news(true), 300); else if (Intent.ACTION_MAIN.equals(i.getAction()) && P.b(P.UPDATES, true)) Update.check(ok -> news(false)); if (i.hasExtra(PAGE)) go(i.getIntExtra(PAGE, 0)); }
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putInt(PAGE, page); b.putInt("at", at); }
     @Override protected void onStart() { super.onStart(); started = true; live.stage.visible(page == 0); }
     @Override protected void onStop() { super.onStop(); started = false; live.stage.visible(false); }

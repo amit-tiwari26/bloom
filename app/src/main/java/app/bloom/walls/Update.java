@@ -153,7 +153,7 @@ public class Update extends JobService {
                 return;
             }
             LinearLayout p = page("Bloom " + v + " is available", "You have " + BuildConfig.VERSION_NAME + ". Your wallpapers and settings stay.");
-            Use.choice(a, p, "Update", "Downloads in your browser, about 45 MB", true, this::go);
+            Use.choice(a, p, "Update", "Downloads in your browser, about 50 MB", true, this::go);
             Use.choice(a, p, "What's new", null, false, () -> web(HOME + "/tag/v" + v));
             Use.choice(a, p, "Later", null, false, this::later);
         }
@@ -173,7 +173,7 @@ public class Update extends JobService {
         boolean open() { return sheet != null; }
         boolean back() { if (sheet == null) return false; later(); return true; }
 
-        /** Asked again after a day, or at once from Settings. */
+        /** Asked again the next time the app is opened. A private build waits a day. */
         private void later() {
             P.set(P.UPDATE_LATER, v + " " + System.currentTimeMillis());
             root.removeView(sheet);
@@ -187,7 +187,7 @@ public class Update extends JobService {
         if (v == null) return null;
         if (!now) {
             String[] l = P.s(P.UPDATE_LATER, "").split(" ");
-            if (l.length == 2 && l[0].equals(v) && System.currentTimeMillis() - Long.parseLong(l[1]) < 24 * 3600_000L) return null;
+            if (own() && l.length == 2 && l[0].equals(v) && System.currentTimeMillis() - Long.parseLong(l[1]) < 24 * 3600_000L) return null;
         }
         P.set(P.UPDATE_TOLD, v);
         ((NotificationManager) a.getSystemService(NOTIFICATION_SERVICE)).cancel(NOTE);
