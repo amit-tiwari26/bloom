@@ -4,7 +4,7 @@
 
 **Wallpapers where the time stands behind the picture.**
 
-Created by **Amit Tiwari** (about 70% of the work). Claude helped with the rest, including code, features and bug fixes.
+Created by **Amit Tiwari** (about 85% of the work). Claude helped with the other 15%, including code, features and bug fixes.
 
 [![Release](https://img.shields.io/github/v/release/amit-tiwari26/bloom?color=8e3bff&label=release)](https://github.com/amit-tiwari26/bloom/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/amit-tiwari26/bloom/total?color=c9a3ff&label=downloads)](https://github.com/amit-tiwari26/bloom/releases)
