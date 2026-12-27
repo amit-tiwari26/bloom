@@ -181,7 +181,8 @@ public class AodActivity extends Activity implements SensorEventListener {
         App.log("aod see-through=" + on);
         if (on && Build.VERSION.SDK_INT >= 30) setTranslucent(true);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        lp.alpha = on ? 0 : 1;
+        // Not quite zero: Android gives no focus to a window that is fully invisible, and it could never come back.
+        lp.alpha = on ? .01f : 1;
         getWindow().setAttributes(lp);
         if (!on && Build.VERSION.SDK_INT >= 30) setTranslucent(false);
     }
@@ -248,8 +249,8 @@ public class AodActivity extends Activity implements SensorEventListener {
         }
         km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override public void onDismissSucceeded() { unlocked(); }
-            @Override public void onDismissCancelled() { asked = false; toAod(); }
-            @Override public void onDismissError() { asked = false; leave(); }
+            @Override public void onDismissCancelled() { asked = false; h.removeCallbacks(hide); if (!leaving) ghost(false); toAod(); }
+            @Override public void onDismissError() { asked = false; h.removeCallbacks(hide); leave(); }
         });
     }
 
