@@ -11,7 +11,7 @@
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-47 MB. Free, no ads, no account.
+50 MB. Free, no ads, no account.
 
 Bloom tells you when a new version is out. Tap Update and your browser downloads it.
 
@@ -25,7 +25,13 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/torii_aod.webp" width="220" alt="A red shrine gate glowing on black, a tall clock behind its beam"> | <img src="docs/img/torii_lock.webp" width="220" alt="The gate at sunset with only the phone's own clock"> | <img src="docs/img/torii_home.webp" width="220" alt="The home screen with a big clock behind the gate and the app icons below"> |
 
-## New in 1.5.3
+## New in 1.5.4
+
+| Dusk Drive | Autumn Drive | Night Street | Angry Shark |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/dusk_2.webp" width="180" alt="A car in tall grass at sunset, a tree in front of the clock"> | <img src="docs/img/autumn_2.webp" width="180" alt="A silver car under orange trees, leaves falling past the clock"> | <img src="docs/img/street_2.webp" width="180" alt="A red car outside a lit shop at night, rain falling past the clock"> | <img src="docs/img/shark_2.webp" width="180" alt="A cartoon shark painted on dark wood below the clock"> |
+
+## Also new this month
 
 | Spirit Fox | Violet Rain | Moon Blossom | Sunset Hills |
 |:---:|:---:|:---:|:---:|
@@ -47,7 +53,7 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in a snowy forest, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> |
 
-Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Twenty in all.
+Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Twenty-four in all.
 
 For Goku, Luffy or anyone else, add your own pictures: **Create → Add many photos**. Bloom makes a wallpaper from each one.
 

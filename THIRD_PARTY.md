@@ -9,6 +9,7 @@
 | [Pleroma-fox-tan-shy](https://commons.wikimedia.org/wiki/File:Pleroma-fox-tan-shy.png) | Pleroma Social | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | Kitsune, Lantern | New moonlit background. The changed picture is under the same licence |
 | Skybound, Synthwave, Fire Peak, Liquid Chrome | amit-tiwari26 ([HDQWalls](https://hdqwalls.com)) | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Cropped and cut out |
 | Spirit Fox, Violet Rain, Moon Blossom, Sunset Hills, Eclipse, Campfire, Lava Planet, Golden Rings | amit-tiwari26 | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Cropped, some extended, and cut out |
+| Dusk Drive, Autumn Drive, Night Street, Angry Shark | amit-tiwari26 | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Car makers' badges removed, one extended, and cut out |
 | Torii, Moonlit Pagoda, Ringed Giant, Crystal, Event Horizon | Bloom | All rights reserved. Not under the MIT licence | The wallpapers of the same names | Drawn by code for Bloom |
 
 ## Everything else

@@ -165,6 +165,30 @@ public class AodActivity extends Activity implements SensorEventListener {
     static long handedAt = -100000;
     static boolean handed() { return current != null || android.os.SystemClock.uptimeMillis() - handedAt < 2500; }
 
+    /** True while the window is see-through, so that nothing of it is left for the phone to slide in or out. */
+    private boolean ghost;
+    /** From Android 11 a window may turn see-through while it is open. */
+    private static boolean canGhost() { return Build.VERSION.SDK_INT >= 30; }
+
+    /**
+     * After the PIN the phone plays its "an app opens, an app closes" animation on whatever window is in front. This window
+     * therefore steps out of sight behind the PIN screen, where the wallpaper shows the same picture, and comes back if
+     * the unlocking is given up.
+     */
+    private void ghost(boolean on) {
+        if (ghost == on || on && (!canGhost() || preview || isFinishing())) return;
+        ghost = on;
+        App.log("aod see-through=" + on);
+        if (on && Build.VERSION.SDK_INT >= 30) setTranslucent(true);
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.alpha = on ? 0 : 1;
+        getWindow().setAttributes(lp);
+        if (!on && Build.VERSION.SDK_INT >= 30) setTranslucent(false);
+    }
+
+    /** The PIN screen has come up in front: its own fade is over after this. */
+    private final Runnable hide = () -> { if (asked && awakeScene && !leaving && !hasWindowFocus()) ghost(true); };
+
     /** The phone has been unlocked, by swipe and PIN or by finger: bloom into the home picture and hand over to the wallpaper. */
     void unlocked() {
         handedAt = android.os.SystemClock.uptimeMillis();
@@ -172,9 +196,31 @@ public class AodActivity extends Activity implements SensorEventListener {
         leaving = true;
         if (fading != null) fading.cancel();
         brightness(-1);
+        h.removeCallbacks(hide);
+        if (ghost) { leaveNow(); return; }
         live.stage.scene(Look.HOME, true);
+        if (canGhost()) { fadeAway(); return; }
         // The phone is usable from here on: the last bit of the movement plays while the icons already fade in.
         h.postDelayed(this::leaveSoft, BloomWallpaper.active(this) ? 150 : 110);
+    }
+
+    /** Unlocked without a PIN screen in between: home is laid out behind the window first, then the window fades itself. */
+    private void fadeAway() {
+        if (Build.VERSION.SDK_INT >= 30) setTranslucent(true);
+        ValueAnimator a = ValueAnimator.ofFloat(1, 0).setDuration(200);
+        a.setStartDelay(BloomWallpaper.active(this) ? 150 : 110);
+        a.addUpdateListener(v -> { WindowManager.LayoutParams lp = getWindow().getAttributes(); lp.alpha = (float) v.getAnimatedValue(); getWindow().setAttributes(lp); });
+        a.start();
+        h.postDelayed(this::leaveNow, a.getStartDelay() + 230);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void leaveNow() {
+        if (current == this) current = null;
+        if (isFinishing()) return;
+        awake(false);
+        finish();
+        overridePendingTransition(0, 0);
     }
 
     @SuppressWarnings("deprecation")
@@ -294,7 +340,7 @@ public class AodActivity extends Activity implements SensorEventListener {
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
     }
 
-    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { asked = false; hideBars(); arrived(); } }
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); h.removeCallbacks(hide); if (f) { asked = false; if (!leaving) { ghost(false); toAod(); } hideBars(); arrived(); } else if (asked) h.postDelayed(hide, 350); }
 
     /** The window gains focus only when nothing, such as the phone's lock screen, is in front of it. */
     private void arrived() {
