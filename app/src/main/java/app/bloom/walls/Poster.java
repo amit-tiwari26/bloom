@@ -20,7 +20,7 @@ final class Poster {
             case 3: l.font = "anton"; l.layout = 2; l.size = 1.2f; l.stretch = .8f; l.rot = -90; l.x = .225f; l.split = true; l.material = 0; l.c1 = 0xFFF3F0EC; l.c2 = 0xFF0B0B0E; l.back = 2; l.b1 = deep(a, .88f); l.b2 = 0xFF0D1213; l.above = 10; l.place = 2; l.line = 2; break;
             case 4: l.font = "oxanium"; l.layout = 1; l.size = 1.05f; l.stretch = 1.1f; l.rot = -30; l.split = true; l.material = 0; l.c1 = deep(a, .80f); l.c2 = 0xFFFFFFFF; l.back = 3; l.b1 = deep(a, .92f); l.b2 = 0xFF071015; l.above = 0; break;
             case 5: l.font = "anton"; l.layout = 0; l.size = .9f; l.stretch = 1.5f; l.material = 0; l.c1 = pale(a, .55f); l.c2 = a; l.back = 1; break;
-            case 6: l.font = "bebas"; l.layout = 2; l.size = .88f; l.stretch = 1.5f; l.material = 2; l.c1 = 0xFFFFFFFF; l.c2 = pale(b, .3f); l.back = 5; l.b1 = a; l.b2 = 0xFF08060E; break;
+            case 6: l.font = "bebas"; l.layout = 2; l.size = .88f; l.stretch = 1.5f; l.material = 1; l.glass = .8f; l.c1 = 0xFFFFFFFF; l.c2 = pale(b, .3f); l.back = 5; l.b1 = a; l.b2 = 0xFF08060E; break;
             default: l.font = "righteous"; l.layout = 1; l.size = .80f; l.material = 3; l.c1 = a; l.c2 = b; l.split = true;
         }
         return fit(c, l);

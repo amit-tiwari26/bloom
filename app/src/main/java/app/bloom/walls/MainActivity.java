@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
     private Live.Surf live;
     private LinearLayout home;
     private TextView name, hint, effect;
-    private Ui.Toggle onOff;
+    private Ui.Toggle onOff, deep;
     private Dots dots;
     private Dock dock;
     private View fade;
@@ -98,12 +98,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0); q.leftMargin = Ui.dp(10);
         r.addView(go, q);
         LinearLayout e = Ui.row(this);
-        effect = Ui.text(this, "", 15, Ui.Type.medium, 0xFFFFFFFF);
-        effect.setShadowLayer(12, 0, 1, 0x99000000);
-        e.addView(effect, Ui.lp(0, -2, 1));
+        effect = Ui.text(this, "", 13, Ui.Type.medium, 0xCCFFFFFF);
         onOff = new Ui.Toggle(this, true, false, "Live effect", this::live);
-        e.addView(onOff);
-        e.setOnClickListener(v -> onOff.performClick());
+        e.addView(sw("Live effect", effect, onOff), Ui.lp(0, -2, 1));
+        deep = new Ui.Toggle(this, P.spatial(), false, "Spatial", this::spatial);
+        if (Motion.possible(this)) {
+            LinearLayout.LayoutParams g = Ui.lp(0, -2, 1); g.leftMargin = Ui.dp(18);
+            e.addView(sw("Spatial", Ui.text(this, "3D on tilt", 13, Ui.Type.medium, 0xCCFFFFFF), deep), g);
+        }
         home.addView(e);
         home.addView(r, Ui.top(r, 14));
         root.addView(home, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
@@ -189,8 +191,9 @@ public class MainActivity extends Activity {
         Look l = looks.get(at);
         name.setText(l.name);
         dots.set(at, looks.size());
-        effect.setText("Live effect: " + Look.FX[l.fx]);
+        effect.setText(Look.FX[l.fx]);
         onOff.flip(l.live, false);
+        deep.flip(P.spatial(), false);
         if (move) live.stage.look(l, right);
         if (roomy == null) roomy = !((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).isLowRamDevice();
         int n = looks.size();
@@ -204,7 +207,26 @@ public class MainActivity extends Activity {
         if (move) { name.setAlpha(0); name.setTranslationX(Ui.dp(right ? 26 : -26)); name.animate().alpha(1).translationX(0).setDuration(480).setInterpolator(Ui.EASE).start(); }
     }
 
-    /** The switch above Use. The wallpaper in use follows at once. */
+    /** One switch above Use: its name, what it does now, and the switch itself. */
+    private LinearLayout sw(String s, TextView what, Ui.Toggle t) {
+        LinearLayout r = Ui.row(this), c = Ui.col(this);
+        TextView n = Ui.text(this, s, 15, Ui.Type.medium, 0xFFFFFFFF);
+        for (TextView x : new TextView[]{n, what}) { x.setMaxLines(1); x.setShadowLayer(12, 0, 1, 0x99000000); c.addView(x); }
+        r.addView(c, Ui.lp(0, -2, 1));
+        r.addView(t);
+        r.setOnClickListener(v -> t.performClick());
+        return r;
+    }
+
+    /** Whether every wallpaper moves in depth with the phone, on the home and the lock screen. */
+    private void spatial(boolean on) {
+        P.set(P.SPATIAL, on);
+        live.stage.look(looks.get(at));
+        BloomWallpaper.changed();
+        say(on ? "Tilt your phone" : "Spatial off");
+    }
+
+    /** The switch for the live effect. The wallpaper in use follows at once. */
     private void live(boolean on) {
         Look l = looks.get(at);
         l.live = on;

@@ -153,7 +153,7 @@ public class Update extends JobService {
                 return;
             }
             LinearLayout p = page("Bloom " + v + " is available", "You have " + BuildConfig.VERSION_NAME + ". Your wallpapers and settings stay.");
-            Use.choice(a, p, "Update", "Downloads in your browser, about 50 MB", true, this::go);
+            Use.choice(a, p, "Update", "Downloads in your browser, about 60 MB", true, this::go);
             Use.choice(a, p, "What's new", null, false, () -> web(HOME + "/tag/v" + v));
             Use.choice(a, p, "Later", null, false, this::later);
         }

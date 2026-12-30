@@ -43,7 +43,10 @@ final class Stage implements Choreographer.FrameCallback {
     /** Where the next design opens from: 0 left edge, 1 right edge. */
     private float side = .5f;
     private float t = 1, dur = 1;
-    private float tx, ty, vx, vy, gx, gy, page, dolly;
+    private float tx, ty, vx, vy, gx, gy, fx, fy, page, dolly;
+    /** How much of the depth movement is on: it eases in and out with its switch. */
+    private float deep;
+    private boolean spatial;
     private long last, t0 = SystemClock.uptimeMillis();
     private int slowRun;
     /** Graphics that cannot keep up draw the effect less often, and at worst not at all; the picture stays sharp. */
@@ -120,7 +123,7 @@ final class Stage implements Choreographer.FrameCallback {
     /** The next design comes in from the side the finger pulled it from. */
     void look(Look l, boolean right) { h.post(() -> side = right ? 1 : 0); look(l); }
 
-    void look(Look l) { Look k = l.copy(); h.post(() -> { wanted = k; settle(); }); }
+    void look(Look l) { Look k = l.copy(); h.post(() -> { wanted = k; setting(); settle(); }); }
 
     /** Photos likely to be wanted next, ready before the finger moves. */
     private volatile java.util.Set<String> near = java.util.Collections.emptySet(), needed = java.util.Collections.emptySet();
@@ -183,6 +186,7 @@ final class Stage implements Choreographer.FrameCallback {
             String was = look == null ? null : look.pack[scene];
             int old = scene;
             scene = s;
+            sensors();
             if (look == null || cur == null) return;
             if (!animate) { t = 1; cur = Painter.scene(look, s); shown = look.pack[s]; dirty = true; kick(); settle(); return; }
             left = null;
@@ -205,26 +209,30 @@ final class Stage implements Choreographer.FrameCallback {
         h.post(() -> {
             if (dead) return;
             visible = v;
+            if (v) setting();
             sensors();
             h.removeCallbacks(minute);
             if (v) { gap = GAP; lite = false; slowRun = 0; last = 0; dirty = true; artStale = true; minute.run(); }
         });
     }
 
+    /** Reads the switch again. */
+    private void setting() { boolean s = P.spatial(); if (s != spatial) { spatial = s; sensors(); dirty = true; kick(); } }
+
     private void sensors() {
         if (motion == null) return;
-        if (!motion.possible() && !still && !calm) sway = true;
-        motion.run(visible && !still && look != null && look.tilt > 0 && scene != Look.AOD);
-        if (still) { gx = gy = 0; }
+        boolean run = visible && moves();
+        motion.run(run);
+        if (!run) gx = gy = 0;
     }
 
-    /** Battery saver and "motion off". */
+    /** Battery saver. */
     void still(boolean s) { h.post(() -> { still = s; sensors(); kick(); }); }
 
     void page(float x) { h.post(() -> { if (page != x) { page = x; dirty = true; kick(); } }); }
 
     /** A finger on the preview tilts the scene too. */
-    void push(float x, float y) { h.post(() -> { gx = x; gy = y; kick(); }); }
+    void push(float x, float y) { h.post(() -> { fx = -x; fy = -y; kick(); }); }
 
     void refresh() { h.post(() -> { artStale = true; dirty = true; kick(); }); }
 
@@ -238,6 +246,7 @@ final class Stage implements Choreographer.FrameCallback {
 
     private void kick() { if (!posted && surface && visible && cho != null) { posted = true; cho.postFrameCallback(this); } }
 
+    private boolean moves() { return spatial && !still && scene != Look.AOD; }
     private boolean falling() { return look != null && look.fx > 0 && look.live && !still && !lite && scene != Look.AOD; }
     private boolean alive() { return falling() || fxAmt > .01f && scene != Look.AOD || sway && !still && scene != Look.AOD; }
 
@@ -253,13 +262,15 @@ final class Stage implements Choreographer.FrameCallback {
         if (sway && !still) { float s = (SystemClock.uptimeMillis() - t0) / 1000f; gx = (float) Math.sin(s * .9) * .75f; gy = (float) Math.cos(s * .7) * .45f; }
         // On the always-on scene the picture wanders a few pixels every minute, so nothing burns into the screen.
         double min = System.currentTimeMillis() / 60_000 % 1440;
-        float wx = scene == Look.AOD ? (float) Math.sin(min * 1.7) * .4f : gx + page, wy = scene == Look.AOD ? (float) Math.cos(min * 1.1) * .4f : gy;
-        // A soft spring: follows the hand closely, never jitters with the sensor.
-        float k = 1 - (float) Math.exp(-dt * 11);
-        vx += (wx - vx) * k; vy += (wy - vy) * k;
-        float ox = tx, oy = ty;
-        tx += (vx - tx) * k; ty += (vy - ty) * k;
-        boolean moving = Math.abs(tx - ox) + Math.abs(ty - oy) > .0009f || Math.abs(wx - tx) + Math.abs(wy - ty) > .022f;
+        float wx = scene == Look.AOD ? (float) Math.sin(min * 1.7) * .4f : clip(gx + fx + page), wy = scene == Look.AOD ? (float) Math.cos(min * 1.1) * .4f : clip(gy + fy);
+        // Keeps up with the hand: the further behind, the faster it follows, so a turn has no delay and a still hand no jitter.
+        float off = (float) Math.hypot(wx - tx, wy - ty), k = 1 - (float) Math.exp(-dt * Math.min(140, 16 + 900 * off));
+        float ox = tx, oy = ty, od = deep;
+        tx += (wx - tx) * k; ty += (wy - ty) * k;
+        float want = moves() ? 1 : 0;
+        deep += (want - deep) * (1 - (float) Math.exp(-dt * 7));
+        if (Math.abs(want - deep) < .004f) deep = want;
+        boolean moving = (deep > 0 || scene == Look.AOD) && (Math.abs(tx - ox) + Math.abs(ty - oy) > .0006f || off > .012f) || deep != od;
         boolean anim = t < 1, fx = alive();
         boolean draw = dirty || anim || moving || fx && ns - lastDraw >= (calm || gap > GAP ? gap : GAP / 2);
         if (anim) t = Math.min(1, t + dt * 1000 / dur);
@@ -267,10 +278,14 @@ final class Stage implements Choreographer.FrameCallback {
         if (moving || anim || fx || dirty) kick(); else last = 0;
     }
 
+    private static float clip(float v) { return Math.max(-1, Math.min(1, v)); }
+
     private void now() { if (surface && look != null) render(); }
 
     private void render() {
         dirty = false;
+        look.tilt = deep;
+        if (left != null) left.tilt = deep;
         painter.prepare(look, w, hh, artStale);
         artStale = false;
         float time = fxTime;

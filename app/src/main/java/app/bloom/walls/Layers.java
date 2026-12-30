@@ -138,8 +138,7 @@ final class Layers {
         float[] m = new float[mask.length], hard = new float[mask.length];
         for (int i = 0; i < m.length; i++) { float v = clamp((mask[i] - .06f) / .88f); m[i] = v < .03f ? 0 : v; hard[i] = m[i] > .05f ? 1 : 0; }
         int R = 4;
-        float[] need = box(box(grow(hard, MW, MH, R + 4), MW, MH, 1), MW, MH, 1);
-        float[] full = rgb(Bitmap.createScaledBitmap(photo, MW, MH, true));
+        float[] need = box(grow(hard, MW, MH, 2), MW, MH, 1);
 
         // The scene with the subject painted out.
         float[] hole = scale(grow(hard, MW, MH, R + 3), MW, MH, 1, PW, PH), small = rgb(Bitmap.createScaledBitmap(photo, PW, PH, true)), know = new float[PW * PH];
@@ -149,23 +148,6 @@ final class Layers {
         int[] px = new int[PW * PH];
         for (int i = 0; i < px.length; i++) { float n = know[i] > 0 ? 0 : (float) rn.nextGaussian() * 2; px[i] = Color.rgb(b(plate[i * 3] + n), b(plate[i * 3 + 1] + n), b(plate[i * 3 + 2] + n)); }
         Bitmap bp = Bitmap.createBitmap(px, PW, PH, Bitmap.Config.ARGB_8888);
-
-        // The subject's own colours carried a little past its edge, so no old background shows around it.
-        float[] core = new float[m.length], band = box(box(grow(hard, MW, MH, R), MW, MH, 1), MW, MH, 1);
-        for (int i = 0; i < core.length; i++) { core[i] = m[i] > .93f ? 1 : 0; band[i] *= 1 - clamp((m[i] - .8f) / .18f); }
-        float[] ext = fill(full, core, MW, MH, 3);
-        int w = photo.getWidth(), h = photo.getHeight();
-        int[] row = new int[w * h];
-        photo.getPixels(row, 0, w, 0, 0, w, h);
-        float[] s = new float[3];
-        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            float fx = (x + .5f) * MW / w - .5f, fy = (y + .5f) * MH / h - .5f, k = at(band, MW, MH, 1, 0, fx, fy);
-            if (k < .01f) continue;
-            for (int q = 0; q < 3; q++) s[q] = at(ext, MW, MH, 3, q, fx, fy);
-            int p = row[y * w + x];
-            row[y * w + x] = Color.rgb(b(Color.red(p) * (1 - k) + s[0] * k), b(Color.green(p) * (1 - k) + s[1] * k), b(Color.blue(p) * (1 - k) + s[2] * k));
-        }
-        Bitmap pp = Bitmap.createBitmap(row, w, h, Bitmap.Config.ARGB_8888);
 
         // Two depth maps: the subject's carried outwards, the scene's carried in behind it.
         float[] M = scale(m, MW, MH, 1, DW, DH), inn = new float[M.length], hd = new float[M.length], ou = new float[M.length];
@@ -182,9 +164,12 @@ final class Layers {
 
         File d = Pack.dir(c, id);
         d.mkdirs();
-        return Catalog.write(pp, new File(d, "p.webp"), 95) & Catalog.write(bp, new File(d, "b.webp"), 82)
+        return mark(new File(d, "x")) & Catalog.write(photo, new File(d, "p.webp"), 95) & Catalog.write(bp, new File(d, "b.webp"), 82)
                 & Catalog.write(pair(m, need, MW, MH), new File(d, "m.webp"), 90) & Catalog.write(pair(df, db, DW, DH), new File(d, "d.webp"), 95);
     }
+
+    /** Tells the painter that the photo is untouched up to the outline. */
+    private static boolean mark(File f) { try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write('1'); return true; } catch (java.io.IOException e) { return false; } }
 
     private static Bitmap pair(float[] a, float[] b, int w, int h) {
         int[] p = new int[w * 2 * h];

@@ -13,7 +13,7 @@ final class P {
             NIGHT_FROM = "nightFrom", NIGHT_TO = "nightTo", MIN_BATT = "minBatt", POCKET = "pocket", POWER = "power", OEM_DONE = "oemDone",
             BLOCKED = "blocked", SLOW_LOCK = "slowLock", SEEN = "seen", ROUTE = "route", FAILS = "fails", FAILED_AT = "failedAt", DARK = "dark",
             NOTES = "notes", LOOK = "look", MINE = "mine", INTRO = "intro", INTRO_PHOTO = "introPhoto",
-            MOTION = "motion", WELCOMED = "welcomed", THEME = "theme",
+            MOTION = "motion", SPATIAL = "spatial", WELCOMED = "welcomed", THEME = "theme",
             UPDATES = "updates", UPDATE = "update", UPDATE_TOLD = "updateTold", UPDATE_LATER = "updateLater", UPDATE_GO = "updateGo";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
@@ -25,6 +25,9 @@ final class P {
 
     /** Off by default where budget phones often have a guessed, not real, proximity sensor. */
     static boolean pocket() { return b(POCKET, !Setup.guessesProximity()); }
+
+    /** Whether the scenes move in depth as the phone is tilted. */
+    static boolean spatial() { return b(SPATIAL, true); }
 
     static boolean on() { return b(ON, false); }
     static int bright() { return i(BRIGHT, 14); }

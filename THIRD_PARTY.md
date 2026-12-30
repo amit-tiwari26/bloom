@@ -10,6 +10,7 @@
 | Skybound, Synthwave, Fire Peak, Liquid Chrome | amit-tiwari26 ([HDQWalls](https://hdqwalls.com)) | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Cropped and cut out |
 | Spirit Fox, Violet Rain, Moon Blossom, Sunset Hills, Eclipse, Campfire, Lava Planet, Golden Rings | amit-tiwari26 | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Cropped, some extended, and cut out |
 | Dusk Drive, Autumn Drive, Night Street, Angry Shark | amit-tiwari26 | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Car makers' badges removed, one extended, and cut out |
+| Lion and Tiger, Winter Eagle, Misty Deer, Violet Summit, Red Moon Wolf, Umbrella Girl, Red Alley, White Supercar, Snow Riders, Night Garage | amit-tiwari26 | All rights reserved, supplied for Bloom. Not under the MIT licence | The wallpapers of the same names | Car makers' badges removed from one, some extended, and cut out |
 | Torii, Moonlit Pagoda, Ringed Giant, Crystal, Event Horizon | Bloom | All rights reserved. Not under the MIT licence | The wallpapers of the same names | Drawn by code for Bloom |
 
 ## Everything else

@@ -16,6 +16,8 @@ final class Pack {
     static final String[] PARTS = {"p", "b", "m", "d"};
     final Bitmap[] part = new Bitmap[4];
     boolean small;
+    /** The photo is untouched right up to the outline, so the painted scene is only needed once something moves. */
+    boolean exact;
     /** Previews this narrow get by with half the pixels. */
     static boolean small(int screenW) { return screenW < 560; }
 
@@ -23,8 +25,10 @@ final class Pack {
     static File dir(Context c, String id) { return new File(c.getFilesDir(), "walls/" + id); }
 
     static InputStream open(Context c, String id, String name) throws IOException {
-        return mine(id) ? new FileInputStream(new File(dir(c, id), name + ".webp")) : c.getAssets().open("walls/" + id + "/" + name + ".webp");
+        return mine(id) ? new FileInputStream(new File(dir(c, id), file(name))) : c.getAssets().open("walls/" + id + "/" + file(name));
     }
+
+    private static String file(String n) { return n.equals("x") ? n : n + ".webp"; }
 
     static Pack load(Context c, String id, int screenW) {
         Pack p = new Pack();
@@ -38,6 +42,7 @@ final class Pack {
                 try (InputStream s = open(c, id, PARTS[i])) { p.part[i] = BitmapFactory.decodeStream(s, null, o); }
                 if (p.part[i] == null) return null;
             }
+            try (InputStream s = open(c, id, "x")) { p.exact = s != null; } catch (IOException e) { p.exact = false; }
             // Side-by-side greys become the red and green channels of one texture.
             p.part[2] = fold(p.part[2]);
             p.part[3] = fold(p.part[3]);

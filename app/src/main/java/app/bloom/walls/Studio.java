@@ -34,7 +34,9 @@ import java.util.Random;
 /** Every option there is, on the design at full size. Opened from the editor, and hands the design back to it. */
 public class Studio extends Activity {
     static final String LOOK = "look";
-    static final String[] MATERIAL = {"Solid", "Liquid glass", "Frosted", "Neon", "Outline", "Chrome", "Clay", "Prism"};
+    static final String[] MATERIAL = {"Solid", "Liquid Glass", "Neon", "Outline", "Chrome", "Clay", "Prism"};
+    /** What each of them is called in a saved design; 2 was Frosted, now the far end of the glass slider. */
+    private static final int[] MADE = {0, 1, 3, 4, 5, 6, 7};
     private static final String[] TABS = {"Style", "Font", "Colour", "More"};
 
     private Look k;
@@ -228,6 +230,8 @@ public class Studio extends Activity {
     }
 
     private void fonts() {
+        toggle("Liquid Glass", "Clear glass that bends the picture behind it", k.material == 1, v -> { k.material = v ? 1 : 0; h.postDelayed(() -> { if (tab == 1) fill(); }, 420); });
+        if (k.material == 1) slide("Clear to frosted", 0, 100, Math.round(k.glass * 100), v -> k.glass = v / 100f);
         slide("Weight", Fonts.get(k.font).variable() ? Fonts.get(k.font).lo : 400, Fonts.get(k.font).variable() ? Fonts.get(k.font).hi : 900, k.weight, v -> k.weight = v);
         GridLayout g = new GridLayout(this);
         g.setColumnCount(4);
@@ -256,7 +260,10 @@ public class Studio extends Activity {
     }
 
     private void style() {
-        chips("Digits made of", MATERIAL, k.material, v -> k.material = v);
+        int now = 0;
+        for (int i = 0; i < MADE.length; i++) if (MADE[i] == k.material) now = i;
+        chips("Digits made of", MATERIAL, now, v -> k.material = MADE[v]);
+        if (k.material == 1) slide("Clear to frosted", 0, 100, Math.round(k.glass * 100), v -> k.glass = v / 100f);
         slide("Opacity", 15, 100, Math.round(k.alpha * 100), v -> k.alpha = v / 100f);
         slide("Fade at the bottom", 0, 100, Math.round(k.fade * 100), v -> k.fade = v / 100f);
         toggle("Shadow", null, k.shadow, v -> k.shadow = v);
@@ -312,6 +319,7 @@ public class Studio extends Activity {
 
     /** What drifts behind the subject, or nothing at all. */
     private void effect() {
+        if (Motion.possible(this)) toggle("Spatial", "Moves in 3D as you tilt the phone, on every wallpaper.", P.spatial(), v -> { P.set(P.SPATIAL, v); BloomWallpaper.changed(); });
         toggle("Live effect", "Moves behind the subject. Off keeps the picture still.", k.live, v -> { k.live = v; if (v && k.fx == 0) k.fx = 1; h.postDelayed(() -> { if (sub == 5) fill(); }, 420); });
         if (k.live) chips("Which one", java.util.Arrays.copyOfRange(Look.FX, 1, Look.FX.length), k.fx - 1, v -> k.fx = v + 1);
     }

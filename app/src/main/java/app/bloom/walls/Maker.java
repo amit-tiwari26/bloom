@@ -78,7 +78,7 @@ public class Maker extends Activity {
         c.addView(top, Ui.lp(-1, -2, 0));
 
         // The phones take whatever height the controls leave.
-        int high = root(m) - Ui.dp(44 + 54 + 16 + (count == 3 ? 24 : 0) + 14 + 48 + 162 + 58 + (count == 3 ? 0 : 60) + 12 + 54 + 28);
+        int high = root(m) - Ui.dp(44 + 54 + 16 + (count == 3 ? 24 : 0) + 14 + 48 + 172 + 58 + (count == 3 ? 0 : 60) + 12 + 54 + 28);
         high = Math.max(Ui.dp(190), high);
         float shape = m.widthPixels / (float) root(m);
         int wide = Math.round(high * shape), room = (m.widthPixels - Ui.dp(32) - Ui.dp(10) * (count - 1)) / count;
@@ -109,7 +109,7 @@ public class Maker extends Activity {
         body.setGravity(Gravity.CENTER_VERTICAL);
         f.addView(body, new FrameLayout.LayoutParams(-1, -1));
         body.setPadding(0, Ui.dp(6), 0, 0);
-        c.addView(f, Ui.lp(-1, Ui.dp(162), 0));
+        c.addView(f, Ui.lp(-1, Ui.dp(172), 0));
 
         if (count == 1) {
             Ui.Seg where = new Ui.Seg(this, new String[]{"Home + lock screen", "Only home screen"}, 0, v -> onlyHome = v == 1);
@@ -238,7 +238,6 @@ public class Maker extends Activity {
             boolean phones = scene == Look.LOCK && has && !mine;
             clock.setVisibility(phones ? VISIBLE : GONE);
             if (phones) { Calendar n = Calendar.getInstance(); clock.setText(String.format(java.util.Locale.US, "%d:%02d", android.text.format.DateFormat.is24HourFormat(Maker.this) ? n.get(Calendar.HOUR_OF_DAY) : (n.get(Calendar.HOUR) + 11) % 12 + 1, n.get(Calendar.MINUTE))); }
-            live.stage.sway = k.tilt > 0;
             if (has && !mine) {
                 live.stage.look(k);
                 live.stage.refresh();
@@ -393,8 +392,12 @@ public class Maker extends Activity {
     private void effect() {
         View t = MainActivity.toggle(this, "Live effect", "Moves behind the subject", k.live, v -> { k.live = v; if (v && k.fx == 0) k.fx = 1; push(); h.postDelayed(() -> { if (tab == 4) fill(); }, 420); });
         body.addView(t, Ui.top(t, 0));
+        if (Motion.possible(this)) {
+            View d = MainActivity.toggle(this, "Spatial", "Moves in 3D as you tilt the phone", P.spatial(), v -> { P.set(P.SPATIAL, v); push(); BloomWallpaper.changed(); });
+            body.addView(d, Ui.top(d, 2));
+        }
         if (!k.live) return;
-        LinearLayout r = strip(null, 12);
+        LinearLayout r = strip(null, 6);
         for (int i = 1; i < Look.FX.length; i++) { int x = i; LinearLayout.LayoutParams p = Ui.lp(-2, -2, 0); p.rightMargin = Ui.dp(8); r.addView(Ui.chip(this, Look.FX[i], i == k.fx, () -> { k.fx = x; push(); fill(); }), p); }
     }
 
@@ -423,11 +426,28 @@ public class Maker extends Activity {
             p.rightMargin = Ui.dp(8);
             r.addView(c, p);
         }
+        glass();
         s.post(() -> {
             // A font chosen for the user is brought into view.
             for (int i = 0; fontX < 0 && i < Fonts.ALL.length; i++) if (Fonts.ALL[i].id.equals(k.font)) { s.scrollTo(Math.max(0, i * Ui.dp(108) - Ui.dp(108)), 0); return; }
             s.scrollTo(fontX, 0);
         });
+    }
+
+    /** Any font can be liquid glass; the slider runs from perfectly clear to frosted. */
+    private void glass() {
+        LinearLayout r = Ui.row(this);
+        boolean on = k.material == 1;
+        r.addView(Ui.chip(this, "Liquid Glass", on, () -> { k.material = on ? 0 : 1; styled = true; push(); keepScroll(); }));
+        if (on) {
+            TextView a = Ui.text(this, "Clear", 13, Ui.Type.medium, Ui.Skin.ink(.86f)), b = Ui.text(this, "Frosted", 13, Ui.Type.medium, Ui.Skin.ink(.86f));
+            LinearLayout.LayoutParams p = Ui.lp(-2, -2, 0); p.leftMargin = Ui.dp(12);
+            r.addView(a, p);
+            LinearLayout.LayoutParams m = Ui.lp(0, -2, 1); m.leftMargin = m.rightMargin = Ui.dp(10);
+            r.addView(new Ui.Slide(this, "Clear to frosted", 0, 100, Math.round(k.glass * 100), v -> { k.glass = v / 100f; styled = true; push(); }), m);
+            r.addView(b);
+        }
+        body.addView(r, Ui.top(r, 10));
     }
 
     private void size() {

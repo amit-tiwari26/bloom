@@ -4,8 +4,6 @@
 
 **Wallpapers where the time stands behind the picture.**
 
-Created by **Amit Tiwari** (about 85% of the work). Claude helped with the other 15%, including code, features and bug fixes.
-
 [![Release](https://img.shields.io/github/v/release/amit-tiwari26/bloom?color=8e3bff&label=release)](https://github.com/amit-tiwari26/bloom/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/amit-tiwari26/bloom/total?color=c9a3ff&label=downloads)](https://github.com/amit-tiwari26/bloom/releases)
 [![Licence](https://img.shields.io/badge/licence-MIT-3a2a5c)](LICENSE)
@@ -13,7 +11,7 @@ Created by **Amit Tiwari** (about 85% of the work). Claude helped with the other
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-50 MB. Free, no ads, no account.
+60 MB. Free, no ads, no account.
 
 Bloom tells you when a new version is out. Tap Update and your browser downloads it.
 
@@ -27,13 +25,25 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/torii_aod.webp" width="220" alt="A red shrine gate glowing on black, a tall clock behind its beam"> | <img src="docs/img/torii_lock.webp" width="220" alt="The gate at sunset with only the phone's own clock"> | <img src="docs/img/torii_home.webp" width="220" alt="The home screen with a big clock behind the gate and the app icons below"> |
 
-## New in 1.5.4
+## New in 1.6.0
+
+**Spatial.** Tilt the phone and the scene moves in depth, on home and on the lock screen. The switch is above **Use**, next to the live effect.
+
+**Liquid Glass.** Any clock font can be glass that bends the picture behind it. Open the edit button, tap **Liquid Glass** under **Font**, and slide from clear to frosted.
+
+| Lion and Tiger | Winter Eagle | Misty Deer | Violet Summit | Red Moon Wolf |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/img/rivals_2.webp" width="150" alt="A lion and a tiger roaring at each other, the clock behind their heads"> | <img src="docs/img/eagle_2.webp" width="150" alt="An eagle over snowy pines, its wing in front of the clock"> | <img src="docs/img/deer_2.webp" width="150" alt="A deer in mist, its antlers in front of a glass clock"> | <img src="docs/img/summit_2.webp" width="150" alt="A violet mountain in front of a glass clock"> | <img src="docs/img/redmoon_2.webp" width="150" alt="A wolf howling at a red moon, the clock behind it"> |
+
+| Umbrella Girl | Red Alley | White Supercar | Snow Riders | Night Garage |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/img/drizzle_2.webp" width="150" alt="A girl in a yellow coat, the clock behind her umbrella"> | <img src="docs/img/alley_2.webp" width="150" alt="A red car in a neon alley in the rain, the clock behind its roof"> | <img src="docs/img/sketch_2.webp" width="150" alt="A white supercar in a red street, the clock behind it"> | <img src="docs/img/snowcars_2.webp" width="150" alt="Two off-roaders in the snow, the clock behind their roofs"> | <img src="docs/img/nightcar_2.webp" width="150" alt="A white car at night by a fence, the clock behind it"> |
+
+## Also new this month
 
 | Dusk Drive | Autumn Drive | Night Street | Angry Shark |
 |:---:|:---:|:---:|:---:|
 | <img src="docs/img/dusk_2.webp" width="180" alt="A car in tall grass at sunset, a tree in front of the clock"> | <img src="docs/img/autumn_2.webp" width="180" alt="A silver car under orange trees, leaves falling past the clock"> | <img src="docs/img/street_2.webp" width="180" alt="A red car outside a lit shop at night, rain falling past the clock"> | <img src="docs/img/shark_2.webp" width="180" alt="A cartoon shark painted on dark wood below the clock"> |
-
-## Also new this month
 
 | Spirit Fox | Violet Rain | Moon Blossom | Sunset Hills |
 |:---:|:---:|:---:|:---:|
@@ -55,7 +65,7 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in a snowy forest, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> |
 
-Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Twenty-four in all.
+Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Thirty-four in all.
 
 For Goku, Luffy or anyone else, add your own pictures: **Create → Add many photos**. Bloom makes a wallpaper from each one.
 
@@ -82,9 +92,10 @@ Eight in all, in **Settings → Theme**: Wallpaper (takes its colours from your 
 ## What it does
 
 - **Depth.** The subject is cut out of every photo, so the clock stands behind it.
+- **Spatial.** Tilt the phone and near and far move apart. It rests on always-on and in battery saver, and the sensors are off while the wallpaper is hidden.
 - **Live effects.** Snow, rain, stars, petals, leaves or a soft glow drift behind the subject, never over a face. The switch above **Use** turns them off, and they rest on always-on and in battery saver.
 - **Your own photos.** Pick one, three (always-on, lock, home), many at once, or a ZIP. Bloom cuts out the subject and looks for a place where the clock stays readable.
-- **Eight poster styles**, then change anything: 23 fonts, eight materials (solid, liquid glass, frosted, neon, outline, chrome, clay, prism), any colour, size, turn, fade and background.
+- **Eight poster styles**, then change anything: 23 fonts, seven materials (solid, liquid glass from clear to frosted, neon, outline, chrome, clay, prism), any colour, size, turn, fade and background.
 - **Hours and minutes** can have their own colours. Hindi numerals too.
 - **Date, battery, alarm, world clock** or your own words beside the time.
 
@@ -98,7 +109,7 @@ On some phones (OPPO, Xiaomi, vivo and others) you may also have to allow auto-s
 
 ## Good to know
 
-- Bloom installs on Android 5 and later, but it has only been run on an Android 15 emulator, not yet on real phones or older versions. If something is off on yours, please [open an issue](https://github.com/amit-tiwari26/bloom/issues/new) with the phone model and Android version.
+- Bloom installs on Android 5 and later, but it has only been run on an Android 15 emulator, not yet on real phones or older versions. That includes the feel of Spatial. If something is off on yours, please [open an issue](https://github.com/amit-tiwari26/bloom/issues/new) with the phone model and Android version.
 - Android does not let apps draw on the phone's built-in always-on display. Bloom keeps the screen on and dims it instead, which uses more battery than the built-in one.
 - Your PIN or fingerprint still does the unlocking. On always-on, touch the screen once first; in-display readers have not been tested on a real phone yet.
 - The first time you add a photo, Google Play services downloads its cutout tool once. Without it, Bloom uses the depth map.
