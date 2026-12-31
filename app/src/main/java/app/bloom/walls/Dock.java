@@ -40,7 +40,7 @@ final class Dock extends FrameLayout {
             labels[i].setPadding(0, Ui.dp(4), 0, 0);
             labels[i].setMaxLines(1);
             t.addView(labels[i], Ui.lp(-2, -2, 0));
-            t.setOnClickListener(v -> { if (k != sel) { Ui.tap(v); go.set(k); } });
+            t.setOnClickListener(v -> { if (k != sel) Ui.tap(v); go.set(k); });
             t.setContentDescription(NAMES[i]);
             row.addView(t, Ui.lp(0, -1, 1));
         }

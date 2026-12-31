@@ -159,7 +159,7 @@ final class ClockArt {
         s[0].computeBounds(ra, true); s[1].computeBounds(rb, true);
         all.set(ra); all.union(rb);
         // Nothing is ever cut by the edge of the screen: too wide is made smaller, too far out is moved in.
-        float most = Math.min(1, Math.min(.93f * W / Math.max(1, all.width()), .90f * H / Math.max(1, all.height())));
+        float most = Math.min(1, Math.min(.93f * W / Math.max(1, all.width()), Math.min(.90f * H, 1700) / Math.max(1, all.height())));
         if (most < 1) { Matrix m = new Matrix(); m.setScale(most, most); s[0].transform(m); s[1].transform(m); all.left *= most; all.right *= most; all.top *= most; all.bottom *= most; o.lw *= most; o.lh *= most; }
         final float X = Math.max(.03f - all.left / W, Math.min(.97f - all.right / W, l.x)), Y = Math.max(.02f - all.top / H, Math.min(.98f - all.bottom / H, l.y));
         o.cx = X; o.cy = Y; o.hw = all.width() / 2 / W; o.hh = all.height() / 2 / H;
@@ -172,7 +172,9 @@ final class ClockArt {
         if (l.line == 1) { q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1.6f, W * .0024f)); q.setLetterSpacing(.05f); }
         String up = info(c, l, l.above), dn = info(c, l, l.below);
         if (l.line > 0) { up = up.toUpperCase(Locale.getDefault()); dn = dn.toUpperCase(Locale.getDefault()); }
-        float upW = q.measureText(up), dnW = q.measureText(dn), ux, uy, dx, dy;
+        float upW = q.measureText(up), dnW = q.measureText(dn), ux, uy, dx, dy, z = .90f * W / Math.max(1, Math.max(upW, dnW));
+        // A long line of the user's own is made smaller until it fits the screen.
+        if (z < 1) { ts *= z; q.setTextSize(ts); upW = q.measureText(up); dnW = q.measureText(dn); }
         float edgeL = W * .07f - X * W, edgeR = W * .93f - X * W;
         if (l.place == 1) {
             float a0 = Math.max(edgeL, Math.min(all.left, -W * .2f)), a1 = Math.min(edgeR, Math.max(all.right, W * .2f));

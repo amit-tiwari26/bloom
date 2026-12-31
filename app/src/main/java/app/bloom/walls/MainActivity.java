@@ -41,14 +41,15 @@ import org.json.JSONObject;
 /** One wallpaper at a time, alive and full screen. Swipe for the next. Create and Settings lie one tap away. */
 public class MainActivity extends Activity {
     static final String PAGE = "page";
+    private static final int BROWSE = 3;
 
     private FrameLayout root, holder;
     private Glass.Wall wall;
     private Live.Surf live;
     private LinearLayout home;
-    private TextView name, hint, effect;
+    private TextView name, count, hint, effect;
     private Ui.Toggle onOff, deep;
-    private Dots dots;
+    private Ui.Round love;
     private Dock dock;
     private View fade;
     private Use use;
@@ -58,7 +59,7 @@ public class MainActivity extends Activity {
     private final List<Look> looks = new ArrayList<>();
     private final Handler h = new Handler(Looper.getMainLooper());
     private final ExecutorService io = Executors.newFixedThreadPool(2);
-    private final LruCache<String, Bitmap> pics = new LruCache<String, Bitmap>(36 << 20) { @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); } };
+    private final LruCache<String, Bitmap> pics = new LruCache<String, Bitmap>(48 << 20) { @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); } };
 
     @SuppressWarnings("deprecation")
     static void edge(Activity a) {
@@ -86,12 +87,17 @@ public class MainActivity extends Activity {
         home = Ui.col(this);
         home.setPadding(Ui.dp(24), Ui.dp(110), Ui.dp(20), Ui.dp(118));
         home.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xD9000000, 0x8C000000, 0x00000000}));
-        LinearLayout r = Ui.row(this), t = Ui.col(this);
+        LinearLayout r = Ui.row(this), t = Ui.row(this);
         name = Ui.text(this, "", 28, Ui.Type.bold, 0xFFFFFFFF);
-        name.setMaxLines(1);
-        dots = new Dots(this);
-        t.addView(name); t.addView(dots, Ui.top(dots, 11));
-        r.addView(t, Ui.lp(0, -2, 1));
+        name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        count = Ui.text(this, "", 14, Ui.Type.medium, 0xB8FFFFFF);
+        t.addView(name, Ui.lp(0, -2, 1)); t.addView(count);
+        love = new Ui.Round(this, 8, "Add to favourites", () -> { Look l = looks.get(at); boolean on = !Catalog.liked(l.id); Catalog.like(l.id, on); heart(); say(on ? "Added to favourites" : "Removed from favourites"); });
+        r.addView(love);
+        Ui.Pane all = Ui.button(this, "Browse", false, () -> go(BROWSE));
+        all.rad = 27; all.setMinimumHeight(Ui.dp(54)); all.setPadding(Ui.dp(8), 0, Ui.dp(8), 0);
+        LinearLayout.LayoutParams w = Ui.lp(0, -2, 1); w.leftMargin = w.rightMargin = Ui.dp(10);
+        r.addView(all, w);
         r.addView(new Ui.Round(this, 6, "Edit", () -> open(looks.get(at))));
         Ui.Pane go = Ui.button(this, "Use", true, () -> use = new Use(this, root, looks.get(at).copy()).ask());
         go.rad = 27; go.setMinimumHeight(Ui.dp(54)); go.setMinimumWidth(Ui.dp(98));
@@ -107,6 +113,7 @@ public class MainActivity extends Activity {
             e.addView(sw("Spatial", Ui.text(this, "3D on tilt", 13, Ui.Type.medium, 0xCCFFFFFF), deep), g);
         }
         home.addView(e);
+        home.addView(t, Ui.top(t, 14));
         home.addView(r, Ui.top(r, 14));
         root.addView(home, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
@@ -114,7 +121,7 @@ public class MainActivity extends Activity {
         hint.setGravity(Gravity.CENTER); hint.setAlpha(0);
         hint.setShadowLayer(14, 0, 1, 0xCC000000);
         FrameLayout.LayoutParams f = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
-        f.bottomMargin = Ui.dp(262);
+        f.bottomMargin = Ui.dp(318);
         root.addView(hint, f);
 
         wall = new Glass.Wall(this);
@@ -149,7 +156,7 @@ public class MainActivity extends Activity {
     /** The popup waits until the opening has finished and nothing else is open. */
     private void news(boolean now) {
         if (isDestroyed() || update != null && update.open()) return;
-        if (opening || use != null) { h.postDelayed(() -> news(now), 900); return; }
+        if (opening || use != null && use.open()) { h.postDelayed(() -> news(now), 900); return; }
         if (started) update = Update.show(this, root, now);
     }
 
@@ -190,7 +197,8 @@ public class MainActivity extends Activity {
         if (looks.isEmpty()) return;
         Look l = looks.get(at);
         name.setText(l.name);
-        dots.set(at, looks.size());
+        count.setText((at + 1) + " / " + looks.size());
+        heart();
         effect.setText(Look.FX[l.fx]);
         onOff.flip(l.live, false);
         deep.flip(P.spatial(), false);
@@ -206,6 +214,8 @@ public class MainActivity extends Activity {
         }); });
         if (move) { name.setAlpha(0); name.setTranslationX(Ui.dp(right ? 26 : -26)); name.animate().alpha(1).translationX(0).setDuration(480).setInterpolator(Ui.EASE).start(); }
     }
+
+    private void heart() { boolean on = Catalog.liked(looks.get(at).id); love.fill(on, on ? "Remove from favourites" : "Add to favourites"); }
 
     /** One switch above Use: its name, what it does now, and the switch itself. */
     private LinearLayout sw(String s, TextView what, Ui.Toggle t) {
@@ -282,26 +292,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Where you are among the wallpapers: a small drop that runs along. */
-    private static final class Dots extends View {
-        private int n = 1, k;
-        private float pos;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        Dots(Context c) { super(c); }
-        void set(int k, int n) { this.n = n; this.k = k; invalidate(); }
-        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(MeasureSpec.getSize(w), Ui.dp(6)); }
-        @Override protected void onDraw(Canvas c) {
-            float g = Math.min(Ui.dp(11), (getWidth() - Ui.dp(24)) / (float) Math.max(1, n)), r = Ui.dp(2.4f), y = getHeight() / 2f;
-            pos += (k - pos) * .22f;
-            if (Math.abs(k - pos) > .01f) postInvalidateOnAnimation(); else pos = k;
-            for (int i = 0; i < n; i++) {
-                float near = Math.max(0, 1 - Math.abs(i - pos)), x = r + i * g + Math.max(0, Math.min(1, i - pos)) * Ui.dp(10);
-                p.setColor(Ui.Pen.alpha(0xFFFFFFFF, .38f + .62f * near));
-                c.drawRoundRect(x - r, y - r, x + r + near * Ui.dp(10), y + r, r, r, p);
-            }
-        }
-    }
-
     // ---------------------------------------------------------------- pages
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (i.getBooleanExtra(Update.SHOW, false)) h.postDelayed(() -> news(true), 300); else if (Intent.ACTION_MAIN.equals(i.getAction()) && P.b(P.UPDATES, true)) Update.check(ok -> news(false)); if (i.hasExtra(PAGE)) go(i.getIntExtra(PAGE, 0)); }
@@ -322,26 +312,29 @@ public class MainActivity extends Activity {
 
     private void go(int k) {
         if (opening) { skip.run(); if (k == 0) return; }
-        boolean same = k == page;
+        if (k == page && (k == 0 || holder.getChildCount() > 0)) return;
         page = k;
-        dock.pick(k, true);
+        dock.pick(k == BROWSE ? 0 : k, true);
         fade.setVisibility(k == 0 ? View.GONE : View.VISIBLE);
         wall.setVisibility(k == 0 ? View.GONE : View.VISIBLE);
         home.setVisibility(k == 0 ? View.VISIBLE : View.GONE);
         live.stage.visible(started && k == 0);
         if (k == 0) { holder.removeAllViews(); return; }
-        View v = k == 1 ? create() : settings();
+        View v = build();
         fill(v);
-        if (!same) rise(v);
+        rise(v);
     }
 
-    private final Runnable fresh = () -> { if (page == 1 && started) refill(); };
+    private View build() { return page == 1 ? create() : page == BROWSE ? browse() : settings(); }
+
+    /** A saved design has a new picture; the others keep theirs. */
+    private final Runnable fresh = () -> { for (Look x : Catalog.mine()) pics.remove(x.id); if (page == 1 && started) refill(); };
 
     /** Builds the open page again where it stands. */
     private void refill() {
         View old = holder.getChildAt(0);
         int y = old == null ? 0 : old instanceof RecyclerView ? ((RecyclerView) old).computeVerticalScrollOffset() : old.getScrollY();
-        View v = page == 1 ? create() : settings();
+        View v = build();
         fill(v);
         if (y > 0) v.post(() -> v.scrollBy(0, y));
     }
@@ -368,7 +361,7 @@ public class MainActivity extends Activity {
         @Override public int getItemCount() { return l.size() + 1; }
         @Override public int getItemViewType(int p) { return p == 0 ? 0 : 1; }
         @Override public Hold onCreateViewHolder(ViewGroup g, int t) {
-            if (t == 1) return new Hold(new Card(MainActivity.this));
+            if (t == 1) return new Hold(new Card(MainActivity.this, false));
             View v = head(!l.isEmpty());
             v.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
             Hold o = new Hold(v);
@@ -384,10 +377,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    private RecyclerView.LayoutParams tile() {
-        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(28)) / 2 - Ui.dp(12);
-        RecyclerView.LayoutParams p = new RecyclerView.LayoutParams(-1, (int) (w * 1.75f));
-        p.setMargins(Ui.dp(6), Ui.dp(6), Ui.dp(6), Ui.dp(6));
+    private RecyclerView.LayoutParams tile(int n) {
+        int w = (getResources().getDisplayMetrics().widthPixels - Ui.dp(28)) / n - Ui.dp(n == 3 ? 8 : 12), g = Ui.dp(n == 3 ? 4 : 6);
+        RecyclerView.LayoutParams p = new RecyclerView.LayoutParams(-1, (int) (w * (n == 3 ? 1.85f : 1.75f)));
+        p.setMargins(g, g, g, g);
         return p;
     }
 
@@ -406,25 +399,26 @@ public class MainActivity extends Activity {
         private final TextView n;
         private final View bin;
         private String id;
-        Card(Context c) {
+        Card(Context c, boolean small) {
             super(c);
-            setLayoutParams(tile());
+            setLayoutParams(tile(small ? 3 : 2));
             setBackgroundColor(0x1FFFFFFF);
-            Ui.round(this, 28);
+            Ui.round(this, small ? 20 : 28);
             i = new ImageView(c);
             i.setScaleType(ImageView.ScaleType.MATRIX);
             // Full width, cut only at the foot: the clock and date stay whole.
             i.addOnLayoutChangeListener((v, l0, t0, r0, b0, l1, t1, r1, b1) -> fit(i));
             addView(i, new LayoutParams(-1, -1));
             LinearLayout t = Ui.col(c);
-            t.setPadding(Ui.dp(14), Ui.dp(34), Ui.dp(14), Ui.dp(13));
+            t.setPadding(Ui.dp(small ? 10 : 14), Ui.dp(34), Ui.dp(small ? 8 : 14), Ui.dp(small ? 10 : 13));
             t.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xCC06040A, 0x0006040A}));
-            n = Ui.text(c, "", 15.5f, Ui.Type.bold, 0xFFFFFFFF);
+            n = Ui.text(c, "", small ? 12.5f : 15.5f, Ui.Type.bold, 0xFFFFFFFF);
+            if (small) { n.setMaxLines(1); n.setEllipsize(android.text.TextUtils.TruncateAt.END); }
             t.addView(n);
             addView(t, new LayoutParams(-1, -2, Gravity.BOTTOM));
-            bin = new Ui.Round(c, 5, "Delete", () -> { });
+            bin = small ? new Ui.Heart(c) : new Ui.Round(c, 5, "Delete", () -> { });
             LayoutParams p = new LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
-            p.setMargins(0, Ui.dp(6), Ui.dp(6), 0);
+            p.setMargins(0, Ui.dp(small ? 0 : 6), Ui.dp(small ? 0 : 6), 0);
             addView(bin, p);
             Ui.squish(this);
         }
@@ -441,11 +435,121 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ---------------------------------------------------------------- browse
+
+    private static final String ALL = "All", FAVOURITES = "Favourites", NEW = "New";
+    private String group = ALL;
+
+    /** Every wallpaper at a glance, three in a row. */
+    private View browse() {
+        RecyclerView g = new RecyclerView(this) {
+            @Override protected float getTopFadingEdgeStrength() { return Math.min(1, computeVerticalScrollOffset() / (float) Ui.dp(24)); }
+            @Override protected float getBottomFadingEdgeStrength() { return 0; }
+        };
+        g.setVerticalFadingEdgeEnabled(true);
+        GridLayoutManager m = new GridLayoutManager(this, 3);
+        m.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() { @Override public int getSpanSize(int p) { return p == 0 ? 3 : 1; } });
+        g.setLayoutManager(m);
+        g.setItemAnimator(null);
+        g.setClipToPadding(false);
+        g.setPadding(Ui.dp(14), 0, Ui.dp(14), Ui.dp(120));
+        g.setAdapter(new Tiles());
+        g.addOnScrollListener(new RecyclerView.OnScrollListener() { @Override public void onScrolled(RecyclerView r, int x, int y) { Glass.touch(); } });
+        return g;
+    }
+
+    private List<Look> shown() {
+        List<Look> l = new ArrayList<>();
+        java.util.Set<String> f = Catalog.favs();
+        for (Catalog.Item i : Catalog.all()) if (group.equals(ALL) || group.equals(FAVOURITES) && f.contains(i.look.id) || group.equals(NEW) && i.fresh || group.equals(i.cat)) l.add(i.look);
+        return l;
+    }
+
+    private final class Tiles extends RecyclerView.Adapter<Hold> {
+        private List<Look> l = shown();
+        @Override public int getItemCount() { return l.size() + 1; }
+        @Override public int getItemViewType(int p) { return p == 0 ? 0 : 1; }
+        @Override public Hold onCreateViewHolder(ViewGroup g, int t) {
+            if (t == 1) return new Hold(new Card(MainActivity.this, true));
+            View v = head();
+            v.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
+            Hold o = new Hold(v);
+            o.setIsRecyclable(false);
+            return o;
+        }
+        @Override public void onBindViewHolder(Hold o, int p) {
+            if (o.c == null) return;
+            Look k = l.get(p - 1);
+            o.c.show(k);
+            o.c.setOnClickListener(v -> { Ui.tap(v); at = Math.max(0, looks.indexOf(k)); go(0); live.stage.look(k); show(false, false); });
+            Ui.Heart b = (Ui.Heart) o.c.bin;
+            b.set(Catalog.liked(k.id), k.name);
+            b.setOnClickListener(v -> { Ui.tap(v); boolean on = !Catalog.liked(k.id); Catalog.like(k.id, on); b.set(on, k.name); heart(); });
+        }
+
+        private View head() {
+            LinearLayout c = Ui.col(MainActivity.this);
+            c.setPadding(Ui.dp(6), Math.max(Ui.dp(14), Ui.dp(64) - bar()), Ui.dp(6), Ui.dp(8));
+            c.addView(Ui.text(MainActivity.this, looks.size() + " wallpapers", 34, Ui.Type.bold, 0xFFFFFFFF));
+            auto(pane(c, null));
+            android.widget.HorizontalScrollView s = new android.widget.HorizontalScrollView(MainActivity.this);
+            s.setHorizontalScrollBarEnabled(false); s.setHorizontalFadingEdgeEnabled(true); s.setFadingEdgeLength(Ui.dp(22));
+            LinearLayout r = Ui.row(MainActivity.this);
+            s.addView(r);
+            c.addView(s, Ui.top(s, 16));
+            TextView none = Ui.text(MainActivity.this, "Tap the heart on a wallpaper and it is kept here.", 15, Ui.Type.medium, Ui.Skin.ink(.8f));
+            none.setGravity(Gravity.CENTER); none.setPadding(0, Ui.dp(40), 0, Ui.dp(40));
+            c.addView(none);
+            none.setVisibility(l.isEmpty() ? View.VISIBLE : View.GONE);
+            groups(r, none);
+            return c;
+        }
+
+        private void groups(LinearLayout r, TextView none) {
+            r.removeAllViews();
+            List<String> n = new ArrayList<>(java.util.Arrays.asList(ALL, FAVOURITES, NEW));
+            n.addAll(Catalog.cats());
+            for (String x : n) {
+                LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0); q.rightMargin = Ui.dp(8);
+                r.addView(Ui.chip(MainActivity.this, x, x.equals(group), () -> {
+                    if (x.equals(group)) return;
+                    group = x;
+                    int was = l.size();
+                    l = shown();
+                    notifyItemRangeRemoved(1, was); notifyItemRangeInserted(1, l.size());
+                    none.setVisibility(l.isEmpty() ? View.VISIBLE : View.GONE);
+                    groups(r, none);
+                }), q);
+            }
+        }
+    }
+
+    /** The wallpaper that changes by itself: on or off, when, and which ones. */
+    private void auto(Ui.Pane p) {
+        LinearLayout more = Ui.col(this);
+        add(p, toggle(this, "Auto-change", "A new wallpaper by itself", Shuffle.on(), v -> {
+            Shuffle.set(this, v ? Shuffle.UNLOCK : Shuffle.OFF);
+            h.postDelayed(() -> when(more), 300);
+            if (v && !BloomWallpaper.active(this)) h.postDelayed(() -> { if (started) new Use(this, root, P.look()).begin(); }, 500);
+        }), 0);
+        add(p, more, 0);
+        when(more);
+    }
+
+    private void when(LinearLayout c) {
+        c.removeAllViews();
+        if (!Shuffle.on()) return;
+        add(c, new Ui.Seg(this, new String[]{"Every unlock", "Hourly", "Daily"}, P.i(P.AUTO, 1) - 1, v -> Shuffle.set(this, v + 1)), 14);
+        add(c, new Ui.Seg(this, new String[]{"All", "Favourites", "My photos"}, P.i(P.AUTO_FROM, 0), v -> {
+            P.set(P.AUTO_FROM, v);
+            if (Shuffle.pool(v).isEmpty()) Toast.makeText(this, v == 1 ? "No favourites yet. All are used until you tap a heart." : "No photos yet. All are used until you make one under Create.", Toast.LENGTH_LONG).show();
+        }), 10);
+    }
+
     // ---------------------------------------------------------------- create
 
     private View create() {
         List<Look> l = Catalog.mine();
-        for (Look x : l) pics.remove(x.id);
         RecyclerView g = new RecyclerView(this) {
             @Override protected float getTopFadingEdgeStrength() { return Math.min(1, computeVerticalScrollOffset() / (float) Ui.dp(24)); }
             @Override protected float getBottomFadingEdgeStrength() { return 0; }
@@ -573,7 +677,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int r, int res, Intent d) {
         super.onActivityResult(r, res, d);
-        if (r == Use.CODE) { Use.result(this); return; }
+        if (r == Use.CODE) {
+            // The phone's own screen was closed without setting Bloom, so nothing could change by itself.
+            if (Shuffle.on() && !BloomWallpaper.active(this)) { Shuffle.set(this, Shuffle.OFF); Toast.makeText(this, "Auto-change needs Bloom as your wallpaper", Toast.LENGTH_LONG).show(); if (page > 0) refill(); }
+            Use.result(this);
+            return;
+        }
         if (res != RESULT_OK || d == null) return;
         ArrayList<String> p = d.getStringArrayListExtra(Photo.PACKS);
         if (r == 2 && p != null && !p.isEmpty()) { P.set(P.INTRO_PHOTO, p.get(0)); replay(); }
@@ -632,6 +741,11 @@ public class MainActivity extends Activity {
         small(p, "Power key", 18);
         add(p, new Ui.Seg(this, new String[]{"Lights the screen", "Turns it off"}, P.i(P.POWER, 0), v -> P.set(P.POWER, v)), 8);
 
+        p = pane(c, "Auto-change");
+        auto(p);
+
+        icons(c);
+
         p = pane(c, "Wallpaper");
         LinearLayout still = chips(Ui.chip(this, "Set a still lock photo", false, () -> new Use(this, root, looks.get(at).copy()).photo()));
         add(p, still, 0);
@@ -653,6 +767,34 @@ public class MainActivity extends Activity {
         }))), 12);
         add(p, chips(Ui.chip(this, "Credits", false, this::credits), Ui.chip(this, "Copy report", false, () -> { ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Bloom", Setup.report(this))); Toast.makeText(this, "Report copied", Toast.LENGTH_SHORT).show(); })), 14);
         return pg;
+    }
+
+    /** The app's icon on the home screen. */
+    private void icons(LinearLayout c) {
+        Ui.Pane p = pane(c, "App icon");
+        LinearLayout r = Ui.row(this);
+        int now = Icons.now();
+        for (int i = 0; i < Icons.ART.length; i++) {
+            int k = i;
+            LinearLayout one = Ui.col(this);
+            one.setGravity(Gravity.CENTER_HORIZONTAL);
+            FrameLayout f = new FrameLayout(this);
+            if (i == now) { android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(); g.setCornerRadius(Ui.dp(21)); g.setStroke(Ui.dp(2.4f), 0xFFFFFFFF); f.setBackground(g); }
+            ImageView v = new ImageView(this);
+            v.setImageResource(Icons.ART[i]);
+            Ui.round(v, 16);
+            FrameLayout.LayoutParams z = new FrameLayout.LayoutParams(Ui.dp(56), Ui.dp(56), Gravity.CENTER);
+            f.addView(v, z);
+            one.addView(f, Ui.lp(Ui.dp(66), Ui.dp(66), 0));
+            TextView t = Ui.text(this, Icons.NAMES[i], 13, i == now ? Ui.Type.bold : Ui.Type.medium, i == now ? 0xFFFFFFFF : Ui.Skin.ink(.78f));
+            LinearLayout.LayoutParams q = Ui.lp(-2, -2, 0); q.topMargin = Ui.dp(6);
+            one.addView(t, q);
+            one.setContentDescription(Icons.NAMES[i] + " icon"); one.setSelected(i == now);
+            one.setOnClickListener(x -> { if (Icons.now() == k) return; Ui.tap(x); P.set(P.ICON, k); refill(); Toast.makeText(this, "Your new icon appears when you leave Bloom", Toast.LENGTH_SHORT).show(); });
+            Ui.squish(one);
+            r.addView(one, Ui.lp(0, -2, 1));
+        }
+        add(p, r, 0);
     }
 
     /** The app's look: colours and props behind the glass. The wallpaper itself never changes. */

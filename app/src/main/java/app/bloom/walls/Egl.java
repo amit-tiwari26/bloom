@@ -71,10 +71,12 @@ final class Egl {
 
     static int program(String frag) {
         int p = GLES20.glCreateProgram();
-        GLES20.glAttachShader(p, shader(GLES20.GL_VERTEX_SHADER, VERT));
-        GLES20.glAttachShader(p, shader(GLES20.GL_FRAGMENT_SHADER, frag));
+        int v = shader(GLES20.GL_VERTEX_SHADER, VERT), f = shader(GLES20.GL_FRAGMENT_SHADER, frag);
+        GLES20.glAttachShader(p, v); GLES20.glAttachShader(p, f);
         GLES20.glBindAttribLocation(p, 0, "a");
         GLES20.glLinkProgram(p);
+        // They live on inside the program; kept apart they would stay in memory for good.
+        GLES20.glDeleteShader(v); GLES20.glDeleteShader(f);
         int[] ok = new int[1];
         GLES20.glGetProgramiv(p, GLES20.GL_LINK_STATUS, ok, 0);
         if (ok[0] == 0) throw new IllegalStateException("link: " + GLES20.glGetProgramInfoLog(p));

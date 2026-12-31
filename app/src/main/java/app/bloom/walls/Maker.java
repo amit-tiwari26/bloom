@@ -57,6 +57,7 @@ public class Maker extends Activity {
         if (s == null) { k.name = "My Bloom"; }
         count = b != null ? b.getInt(COUNT) : k.set() ? 3 : getIntent().getIntExtra(COUNT, 1);
         styled = moved = !first().isEmpty();
+        if (b != null) slot = b.getInt("slot");
 
         root = new FrameLayout(this);
         root.addView(new Glass.Wall(this), new FrameLayout.LayoutParams(-1, -1));
@@ -139,7 +140,7 @@ public class Maker extends Activity {
     @SuppressWarnings("deprecation")
     private int root(android.util.DisplayMetrics m) { android.util.DisplayMetrics r = new android.util.DisplayMetrics(); getWindowManager().getDefaultDisplay().getRealMetrics(r); return Math.max(r.heightPixels, m.heightPixels); }
 
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString(LOOK, k.json()); b.putInt(COUNT, count); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString(LOOK, k.json()); b.putInt(COUNT, count); b.putInt("slot", slot); }
     @Override protected void onStart() { super.onStart(); for (Phone p : phones) p.live.stage.visible(true); }
     @Override protected void onStop() { super.onStop(); for (Phone p : phones) p.live.stage.visible(false); }
     @Override protected void onDestroy() {
@@ -257,7 +258,7 @@ public class Maker extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e) {
             if (k.pack[scene].isEmpty() || making >= 0) return super.onTouchEvent(e);
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN: x0 = x = e.getX(); y0 = y = e.getY(); drag = false; return true;
+                case MotionEvent.ACTION_DOWN: x0 = x = e.getX(); y0 = y = e.getY(); drag = false; getParent().requestDisallowInterceptTouchEvent(true); return true;
                 case MotionEvent.ACTION_MOVE:
                     if (!drag && Math.hypot(e.getX() - x0, e.getY() - y0) > slop) { drag = true; getParent().requestDisallowInterceptTouchEvent(true); x = e.getX(); y = e.getY(); }
                     if (drag) {
@@ -301,7 +302,7 @@ public class Maker extends Activity {
         if (r == Use.CODE) { Use.result(this); return; }
         if (res != RESULT_OK || d == null) return;
         if (r == MORE) { k = Look.from(d.getStringExtra(Studio.LOOK)); styled = moved = true; fill(); push(); return; }
-        if (r == FRAME) { java.util.ArrayList<String> p = d.getStringArrayListExtra(Photo.PACKS); if (p != null && !p.isEmpty()) arrived(slot, p.get(0)); return; }
+        if (r == FRAME) { java.util.ArrayList<String> p = d.getStringArrayListExtra(Photo.PACKS); if (d.getData() != null) source[slot] = d.getData(); if (p != null && !p.isEmpty()) arrived(slot, p.get(0)); return; }
         if (r >= 1 && r <= 3 && d.getData() != null) build(r - 1, d.getData());
     }
 
@@ -340,6 +341,7 @@ public class Maker extends Activity {
         if (count == 3) k.pack[scene] = id; else k.pack = new String[]{id, id, id};
         boolean style = !styled, fit = !moved;
         Look base = k.copy();
+        String was = base.json();
         soft.execute(() -> {
             Look l = base;
             Bitmap t = Catalog.thumb(getApplicationContext(), any(base));
@@ -358,6 +360,10 @@ public class Maker extends Activity {
             Look n = l;
             h.post(() -> {
                 if (gone) return;
+                // A font, a colour or a place chosen while this ran is the user's own: it stays.
+                Look z = k.copy(), y = Look.from(was);
+                z.pack = y.pack; z.fx = y.fx; z.live = y.live;
+                if (!z.json().equals(y.json())) { Glass.look(this, t, true); push(); return; }
                 // Photos and choices that arrived in the meantime stay.
                 n.pack = k.pack.clone(); n.fx = k.fx; n.live = k.live;
                 k = n;
@@ -509,6 +515,7 @@ public class Maker extends Activity {
 
     @SuppressWarnings("deprecation")
     private void more() {
+        if (making >= 0) { toast("One moment, your photo is almost ready"); return; }
         if (first().isEmpty()) { toast("Choose a photo first"); return; }
         startActivityForResult(new Intent(this, Studio.class).putExtra(Studio.LOOK, filled().json()), MORE);
         overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);

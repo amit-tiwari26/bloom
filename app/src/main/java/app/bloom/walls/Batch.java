@@ -106,7 +106,7 @@ public class Batch extends Activity {
                 for (int c; (c = z.read(b)) > 0 && o.size() < MAX_BYTES; ) o.write(b, 0, c);
                 one(decode(o.toByteArray()), n.substring(n.lastIndexOf('/') + 1));
             }
-        } catch (IOException | RuntimeException e) { android.util.Log.w("Bloom", "zip", e); failed++; }
+        } catch (IOException | RuntimeException | OutOfMemoryError e) { android.util.Log.w("Bloom", "zip", e); failed++; }
     }
 
     private static Bitmap decode(byte[] b) {
@@ -116,7 +116,18 @@ public class Batch extends Activity {
         if (o.outWidth <= 0) return null;
         o.inJustDecodeBounds = false;
         while (Math.min(o.outWidth, o.outHeight) / (o.inSampleSize < 1 ? 1 : o.inSampleSize) > 3000) o.inSampleSize = Math.max(1, o.inSampleSize) * 2;
-        try { return BitmapFactory.decodeByteArray(b, 0, b.length, o); } catch (OutOfMemoryError e) { return null; }
+        try {
+            Bitmap p = BitmapFactory.decodeByteArray(b, 0, b.length, o);
+            if (p == null || android.os.Build.VERSION.SDK_INT < 24) return p;
+            // Cameras save an upright photo lying on its side with a note about it.
+            int e = new android.media.ExifInterface(new java.io.ByteArrayInputStream(b)).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1), turn = e == 6 ? 90 : e == 3 ? 180 : e == 8 ? 270 : 0;
+            if (turn == 0) return p;
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.postRotate(turn);
+            Bitmap up = Bitmap.createBitmap(p, 0, 0, p.getWidth(), p.getHeight(), m, true);
+            if (up != p) p.recycle();
+            return up;
+        } catch (IOException | OutOfMemoryError e) { return null; }
     }
 
     private String name(Uri u) {

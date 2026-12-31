@@ -27,5 +27,7 @@ public class App extends Application {
         Ui.init(this);
         Catalog.init(this);
         Catalog.mend();
+        new Thread(() -> Catalog.sweep(this), "bloom-sweep").start();
+        Icons.watch(this);
     }
 }

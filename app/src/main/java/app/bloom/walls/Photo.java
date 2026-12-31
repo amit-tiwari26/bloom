@@ -73,7 +73,7 @@ public class Photo extends Activity {
         setContentView(root);
         MainActivity.edge(this);
         titles();
-        if (getIntent().getData() != null) open(getIntent().getData()); else pick();
+        if (getIntent().getData() != null) open(getIntent().getData()); else if (b == null) pick();
     }
 
     private void titles() { title.setText(count == 1 ? "Frame your photo" : (packs.size() + 1) + " of 3: " + WHERE[Math.min(2, packs.size())]); }
@@ -92,7 +92,11 @@ public class Photo extends Activity {
         open(d.getData());
     }
 
+    /** The picture shown now, so that moving it later starts from the same one. */
+    private Uri uri;
+
     private void open(Uri u) {
+        uri = u;
         new Thread(() -> {
             Bitmap b = load(this, u);
             h.post(() -> { if (gone) return; if (b == null) note.setText("This photo could not be opened. Try another one."); else frame.set(b); });
@@ -169,11 +173,11 @@ public class Photo extends Activity {
         if (id == null) { titles(); note.setText("This photo could not be processed. Try a smaller one."); return; }
         packs.add(id);
         if (packs.size() < count) { titles(); note.setText("Now the next scene."); frame.set(null); pick(); return; }
-        setResult(RESULT_OK, new Intent().putStringArrayListExtra(PACKS, packs));
+        setResult(RESULT_OK, new Intent().putStringArrayListExtra(PACKS, packs).setData(uri));
         finish();
     }
 
-    @Override protected void onDestroy() { gone = true; if (cutter != null) cutter.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { gone = true; if (cutter != null) cutter.close(); new Thread(Layers::close).start(); super.onDestroy(); }
 
     /** The photo behind a phone-shaped window. It may be pulled down to leave room above; that room is filled softly. */
     @SuppressLint("ViewConstructor")

@@ -11,18 +11,15 @@ import android.graphics.Shader;
 
 /** Cuts a phone-shaped picture out of any photo, with room for the clock above the subject's head. */
 final class Framing {
-    /** Draws the photo at X, Y with scale S. Room above it is filled with its own top edge, softly continued. */
-    static void paint(Canvas c, Bitmap src, float X, float Y, float S, float w, float h) {
-        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
-        float W = src.getWidth() * S;
-        Matrix m = new Matrix();
-        m.setScale(S, S); m.postTranslate(X, Y);
-        c.drawBitmap(src, m, p);
-        if (Y <= 0) return;
-        // One soft veil of the photo's own top colours, laid over the empty room and melting into the picture below.
-        float r = Math.min(h * .13f, src.getHeight() * S * .22f);
-        int l = c.saveLayer(0, 0, w, Y + r, null);
-        Bitmap e = Bitmap.createScaledBitmap(Bitmap.createBitmap(src, 0, 0, src.getWidth(), Math.max(1, Math.min(src.getHeight(), (int) (r / S)))), 60, 12, true);
+    private static final int A = 360, B = 240;
+    private static java.lang.ref.WeakReference<Bitmap> of;
+    private static int ofRows;
+    private static Bitmap veil;
+
+    /** The soft colours above a photo. Kept while the same photo is dragged about, so the finger never waits for them. */
+    private static synchronized Bitmap veil(Bitmap src, int rows) {
+        if (veil != null && of != null && of.get() == src && ofRows == rows) return veil;
+        Bitmap e = Bitmap.createScaledBitmap(Bitmap.createBitmap(src, 0, 0, src.getWidth(), rows), 60, 12, true);
         // Blended by hand: the graphics chip would draw so wide a blend in visible steps.
         // Whole colours are compared, never single channels, so the sky keeps its own hue; a streak or a head at the top does not count.
         final int Z = 4;
@@ -36,7 +33,6 @@ final class Framing {
             int lo = one.length * 3 / 10, hi = one.length * 55 / 100;
             for (int i = lo; i < hi; i++) for (int q = 0; q < 3; q++) in[t][q] += (float) (one[i] >> 16 - 8 * q & 255) / (hi - lo);
         }
-        final int A = 360, B = 240;
         int[] wide = new int[A * B];
         java.util.Random rn = new java.util.Random(4);
         for (int i = 0; i < A; i++) {
@@ -49,7 +45,22 @@ final class Framing {
                 wide[j * A + i] = 0xFF000000 | v;
             }
         }
-        e = Bitmap.createBitmap(wide, A, B, Bitmap.Config.ARGB_8888);
+        of = new java.lang.ref.WeakReference<>(src); ofRows = rows;
+        return veil = Bitmap.createBitmap(wide, A, B, Bitmap.Config.ARGB_8888);
+    }
+
+    /** Draws the photo at X, Y with scale S. Room above it is filled with its own top edge, softly continued. */
+    static void paint(Canvas c, Bitmap src, float X, float Y, float S, float w, float h) {
+        Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        float W = src.getWidth() * S;
+        Matrix m = new Matrix();
+        m.setScale(S, S); m.postTranslate(X, Y);
+        c.drawBitmap(src, m, p);
+        if (Y <= 0) return;
+        // One soft veil of the photo's own top colours, laid over the empty room and melting into the picture below.
+        float r = Math.min(h * .13f, src.getHeight() * S * .22f);
+        int l = c.saveLayer(0, 0, w, Y + r, null);
+        Bitmap e = veil(src, Math.max(1, Math.min(src.getHeight(), (int) (r / S))));
         p.setShader(new android.graphics.BitmapShader(e, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
         Matrix k = new Matrix(); k.setScale(W / A, (Y + r) / B); k.postTranslate(X, 0);
         p.getShader().setLocalMatrix(k);

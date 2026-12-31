@@ -407,13 +407,16 @@ final class Ui {
         }
     }
 
-    /** A small round button with a drawn icon: 0 torch, 1 camera, 2 close, 3 dice, 4 back, 5 bin, 6 sliders, 7 plus. */
+    /** A small round button with a drawn icon: 0 torch, 1 camera, 2 close, 3 dice, 4 back, 5 bin, 6 sliders, 7 plus, 8 heart. */
     static class Round extends View {
         private final int k;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Glass g = new Glass();
+        /** A heart that has been given is filled. */
+        boolean full;
+        void fill(boolean on, String label) { full = on; setContentDescription(label); invalidate(); }
         Round(Context c, int k, String label, Runnable r) { super(c); this.k = k; setContentDescription(label); setOnClickListener(v -> { tap(v); r.run(); }); squish(this); }
-        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(dp(k < 2 ? 56 : k == 6 ? 54 : 48), dp(k < 2 ? 56 : k == 6 ? 54 : 48)); }
+        @Override protected void onMeasure(int w, int h) { int z = dp(k < 2 ? 56 : k == 6 || k == 8 ? 54 : 48); setMeasuredDimension(z, z); }
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), s = w * .46f / 24;
             g.draw(c, this, w, w, w / 2, .10f);
@@ -427,12 +430,36 @@ final class Ui {
             else if (k == 3) { q.addRoundRect(new RectF(3, 3, 21, 21), 4, 4, android.graphics.Path.Direction.CW); for (float[] a : new float[][]{{8, 8}, {16, 16}, {12, 12}}) q.addCircle(a[0], a[1], .8f, android.graphics.Path.Direction.CW); }
             else if (k == 4) { q.moveTo(15, 4); q.lineTo(7, 12); q.lineTo(15, 20); }
             else if (k == 6) { float[] y = {6, 12, 18}, x = {15, 8, 13}; for (int i = 0; i < 3; i++) { q.moveTo(3, y[i]); q.lineTo(x[i] - 2.4f, y[i]); q.moveTo(x[i] + 2.4f, y[i]); q.lineTo(21, y[i]); q.addCircle(x[i], y[i], 2.4f, android.graphics.Path.Direction.CW); } }
+            else if (k == 8) { heart(q); if (full) { p.setStyle(Paint.Style.FILL_AND_STROKE); p.setColor(LOVE); } }
             else if (k == 7) { q.moveTo(12, 4); q.lineTo(12, 20); q.moveTo(4, 12); q.lineTo(20, 12); }
             else { q.moveTo(4, 6); q.lineTo(20, 6); q.moveTo(6, 6); q.lineTo(7, 21); q.lineTo(17, 21); q.lineTo(18, 6); q.moveTo(9, 6); q.lineTo(9, 3); q.lineTo(15, 3); q.lineTo(15, 6); }
             c.drawPath(q, p);
         }
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); Glass.add(this); }
         @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); Glass.remove(this); }
+    }
+
+    static final int LOVE = 0xFFFF4F78;
+
+    /** In a field of 24. */
+    static void heart(android.graphics.Path q) { q.moveTo(12, 20.5f); q.cubicTo(5, 15.5f, 2.5f, 12, 2.5f, 8.6f); q.cubicTo(2.5f, 3.2f, 9.2f, 1.8f, 12, 6.4f); q.cubicTo(14.8f, 1.8f, 21.5f, 3.2f, 21.5f, 8.6f); q.cubicTo(21.5f, 12, 19, 15.5f, 12, 20.5f); q.close(); }
+
+    /** The small heart on a card: no glass of its own, so a page full of them scrolls freely. */
+    static final class Heart extends View {
+        private boolean on;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path q = new android.graphics.Path();
+        Heart(Context c) { super(c); heart(q); p.setStrokeWidth(2); p.setStrokeJoin(Paint.Join.ROUND); squish(this); }
+        void set(boolean on, String name) { this.on = on; setContentDescription((on ? "Remove from favourites: " : "Add to favourites: ") + name); invalidate(); }
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(dp(44), dp(44)); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), r = dp(15), s = dp(17) / 24f;
+            p.setStyle(Paint.Style.FILL); p.setColor(0x73000000);
+            c.drawCircle(w / 2, w / 2, r, p);
+            c.translate(w / 2 - 12 * s, w / 2 - 11.4f * s); c.scale(s, s);
+            p.setStyle(on ? Paint.Style.FILL_AND_STROKE : Paint.Style.STROKE); p.setColor(on ? LOVE : 0xFFFFFFFF);
+            c.drawPath(q, p);
+        }
     }
 
     /** A pill in a row of choices. */

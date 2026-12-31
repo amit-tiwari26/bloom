@@ -20,7 +20,7 @@ final class Live {
         }
         /** Every pixel of the screen is drawn; only beyond 1440 would more of them make no difference. */
         static float scale(int w) { return Math.min(1, 1440f / w); }
-        private void size(int w, int h) { float k = w == 0 ? 1 : scale(w); if (k < 1) getHolder().setFixedSize(Math.round(w * k), Math.round(h * k)); }
+        private void size(int w, int h) { float k = w == 0 ? 1 : scale(w); if (k < 1) getHolder().setFixedSize(Math.round(w * k), Math.round(h * k)); else getHolder().setSizeFromLayout(); }
         @Override protected void onSizeChanged(int w, int h, int a, int b) { super.onSizeChanged(w, h, a, b); size(w, h); }
         @Override public void surfaceCreated(SurfaceHolder h) { }
         @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) { stage.attach(h.getSurface(), w, hh); }

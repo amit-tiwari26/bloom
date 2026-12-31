@@ -37,7 +37,7 @@ final class Layers {
     static synchronized void close() { try { if (kept != null) kept.close(); } catch (Throwable ignored) { } kept = null; }
 
     /** Distance of every point, 1 = near, DW x DH; or null when the model cannot run on this phone. */
-    static float[] depth(Context c, Bitmap photo) {
+    static synchronized float[] depth(Context c, Bitmap photo) {
         if (android.os.Build.VERSION.SDK_INT < 24) return null; // the model's engine needs Android 7
         int w = 266, h = 532;
         try {

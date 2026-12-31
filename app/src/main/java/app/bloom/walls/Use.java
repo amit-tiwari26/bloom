@@ -25,6 +25,8 @@ final class Use {
 
     Use(Activity a, FrameLayout root, Look k) { this.a = a; this.root = root; this.k = k; }
 
+    boolean open() { return sheet != null; }
+
     boolean close() {
         if (sheet == null) return false;
         FrameLayout f = sheet;
@@ -45,10 +47,17 @@ final class Use {
         return this;
     }
 
-    void everywhere() { P.set(P.LOOK, k.json()); P.set(P.ON, true); AodService.sync(a); set(false); }
+    /** Puts Bloom on the phone for auto-change, with the wallpaper it already has. */
+    void begin() { P.set(P.LOOK, k.json()); set(false); }
+
+    /** One wallpaper picked by hand is meant to stay. */
+    private void hold() { if (Shuffle.on()) { Shuffle.set(a, Shuffle.OFF); say("Auto-change is off, so this one stays"); } }
+
+    void everywhere() { hold(); P.set(P.LOOK, k.json()); P.set(P.ON, true); AodService.sync(a); set(false); }
 
     /** With only the home screen wanted, always-on and the lock scene keep the photos they have. */
     void wallpaper(boolean home) {
+        hold();
         Look l = k.copy();
         l.ob = -1;
         if (home && BloomWallpaper.active(a)) {
@@ -124,6 +133,7 @@ final class Use {
         keep();
         if (BloomWallpaper.active(a) && (home || !apart())) { BloomWallpaper.changed(); finished(a); return; }
         if (home) say("If your phone asks, choose Home screen");
+        Icons.away = true;
         try { a.startActivityForResult(new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER).putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, new ComponentName(a, BloomWallpaper.class)), CODE); }
         catch (RuntimeException e) {
             try { a.startActivityForResult(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER), CODE); }
@@ -134,7 +144,7 @@ final class Use {
     static void result(Activity a) { if (BloomWallpaper.active(a)) finished(a); }
 
     private static void finished(Activity a) {
-        if (P.on() && !Setup.ready(a)) a.startActivity(new Intent(a, MainActivity.class).putExtra(MainActivity.PAGE, 1).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        if (P.on() && !Setup.ready(a)) a.startActivity(new Intent(a, Home.class).putExtra(MainActivity.PAGE, 1).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
         else Toast.makeText(a, "Wallpaper is set", Toast.LENGTH_SHORT).show();
         if (a instanceof Maker) a.finish();
     }

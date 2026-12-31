@@ -17,7 +17,7 @@ import org.json.JSONObject;
 
 /** The wallpapers that come with the app, and the ones the user made. */
 final class Catalog {
-    static final class Item { final Look look; final String cat; Item(Look l, String c) { look = l; cat = c; } }
+    static final class Item { final Look look; final String cat; final boolean fresh; Item(Look l, String c, boolean f) { look = l; cat = c; fresh = f; } }
 
     private static List<Item> items;
 
@@ -26,7 +26,7 @@ final class Catalog {
         items = new ArrayList<>();
         try {
             JSONArray a = new JSONArray(read(c, "catalog.json"));
-            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); Look l = Look.from(o.toString()); l.live = P.b("live_" + l.id, true); items.add(new Item(l, o.optString("cat"))); }
+            for (int i = 0; i < a.length(); i++) { JSONObject o = a.getJSONObject(i); Look l = Look.from(o.toString()); l.live = P.b("live_" + l.id, true); items.add(new Item(l, o.optString("cat"), o.optBoolean("new"))); }
         } catch (IOException | JSONException e) { android.util.Log.e("Bloom", "catalog", e); }
     }
 
@@ -89,6 +89,22 @@ final class Catalog {
         for (Look x : m) used.addAll(java.util.Arrays.asList(x.pack));
         for (String p : l.pack) if (Pack.mine(p) && !used.contains(p)) { File d = Pack.dir(c, p); File[] f = d.listFiles(); if (f != null) for (File x : f) x.delete(); d.delete(); }
     }
+
+    /** Photos that were tried and never kept. A day of grace: one may still be on the workbench. */
+    static void sweep(Context c) {
+        File[] d = new File(c.getFilesDir(), "walls").listFiles();
+        if (d == null) return;
+        LinkedHashSet<String> used = new LinkedHashSet<>(java.util.Arrays.asList(P.look().pack));
+        used.add(P.s(P.INTRO_PHOTO, ""));
+        for (Look x : mine()) used.addAll(java.util.Arrays.asList(x.pack));
+        for (File x : d) if (Pack.mine(x.getName()) && !used.contains(x.getName()) && System.currentTimeMillis() - x.lastModified() > 86_400_000L) { File[] f = x.listFiles(); if (f != null) for (File y : f) y.delete(); x.delete(); }
+    }
+
+    // ---------------------------------------------------------------- favourites
+
+    static LinkedHashSet<String> favs() { LinkedHashSet<String> s = new LinkedHashSet<>(java.util.Arrays.asList(P.s(P.FAVS, "").split("\n"))); s.remove(""); return s; }
+    static boolean liked(String id) { return favs().contains(id); }
+    static void like(String id, boolean on) { LinkedHashSet<String> s = favs(); if (on) s.add(id); else s.remove(id); P.set(P.FAVS, android.text.TextUtils.join("\n", s)); }
 
     static File folder(Context c, String n) { File f = new File(c.getFilesDir(), n); f.mkdirs(); return f; }
 

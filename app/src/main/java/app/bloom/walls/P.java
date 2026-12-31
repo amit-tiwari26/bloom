@@ -14,7 +14,8 @@ final class P {
             BLOCKED = "blocked", SLOW_LOCK = "slowLock", SEEN = "seen", ROUTE = "route", FAILS = "fails", FAILED_AT = "failedAt", DARK = "dark",
             NOTES = "notes", LOOK = "look", MINE = "mine", INTRO = "intro", INTRO_PHOTO = "introPhoto",
             MOTION = "motion", SPATIAL = "spatial", WELCOMED = "welcomed", THEME = "theme",
-            UPDATES = "updates", UPDATE = "update", UPDATE_TOLD = "updateTold", UPDATE_LATER = "updateLater", UPDATE_GO = "updateGo";
+            UPDATES = "updates", UPDATE = "update", UPDATE_TOLD = "updateTold", UPDATE_LATER = "updateLater", UPDATE_GO = "updateGo",
+            FAVS = "favs", AUTO = "auto", AUTO_FROM = "autoFrom", AUTO_AT = "autoAt", AUTO_BAG = "autoBag", ICON = "icon";
 
     static boolean b(String k, boolean d) { return sp.getBoolean(k, d); }
     static int i(String k, int d) { return sp.getInt(k, d); }

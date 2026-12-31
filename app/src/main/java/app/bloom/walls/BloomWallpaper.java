@@ -24,7 +24,9 @@ public class BloomWallpaper extends WallpaperService {
     private static final ArrayList<Scene> all = new ArrayList<>();
 
     /** The design or a setting changed: every running copy takes it over at once. */
-    static void changed() { for (Scene s : all) s.reload(); }
+    static void changed() { changed(true); }
+    /** Telling the phone about new colours makes it redraw its own menus, so a change at every unlock keeps quiet. */
+    static void changed(boolean tell) { for (Scene s : all) s.reload(tell); }
 
     static void settled() { for (Scene s : all) s.settle(true); }
 
@@ -43,7 +45,7 @@ public class BloomWallpaper extends WallpaperService {
         private Stage stage;
         private KeyguardManager km;
         private PowerManager pm;
-        private boolean registered;
+        private boolean registered, fixed;
         private WallpaperColors colors;
         private final Handler h = new Handler(Looper.getMainLooper());
 
@@ -52,11 +54,11 @@ public class BloomWallpaper extends WallpaperService {
                 String a = String.valueOf(i.getAction());
                 switch (a) {
                     // The next time the screen lights, the scene opens up from the dark one.
-                    case Intent.ACTION_SCREEN_OFF: stage.scene(AodService.willShow(c) ? Look.AOD : Look.LOCK, false); stage.paint(); break;
-                    case Intent.ACTION_USER_PRESENT: stage.scene(Look.HOME, !AodActivity.handed()); break;
-                    case Intent.ACTION_SCREEN_ON: settle(true); break;
+                    case Intent.ACTION_SCREEN_OFF: if (!isPreview()) Shuffle.dark(c); stage.scene(AodService.willShow(c) ? Look.AOD : Look.LOCK, false); stage.paint(); break;
+                    case Intent.ACTION_USER_PRESENT: Shuffle.opened(); stage.scene(Look.HOME, !AodActivity.handed()); break;
+                    case Intent.ACTION_SCREEN_ON: settle(true); if (!isPreview()) Shuffle.due(c); break;
                     case PowerManager.ACTION_POWER_SAVE_MODE_CHANGED: saver(); break;
-                    default: stage.refresh();
+                    default: stage.refresh(); if (!isPreview()) Shuffle.quiet(c);
                 }
             }
         };
@@ -77,21 +79,23 @@ public class BloomWallpaper extends WallpaperService {
                     Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, PowerManager.ACTION_POWER_SAVE_MODE_CHANGED}) f.addAction(s);
             registerReceiver(rx, f);
             registered = true;
-            reload();
+            reload(true);
         }
 
         private void size() {
             android.util.DisplayMetrics m = new android.util.DisplayMetrics();
             ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRealMetrics(m);
             float k = Live.Surf.scale(Math.min(m.widthPixels, m.heightPixels));
-            if (k < 1) try { getSurfaceHolder().setFixedSize(Math.round(m.widthPixels * k), Math.round(m.heightPixels * k)); } catch (RuntimeException ignored) { }
+            try { if (k < 1) getSurfaceHolder().setFixedSize(Math.round(m.widthPixels * k), Math.round(m.heightPixels * k)); else if (fixed) getSurfaceHolder().setSizeFromLayout(); fixed = k < 1; } catch (RuntimeException ignored) { }
         }
 
-        void reload() {
+        @Override public void onDesiredSizeChanged(int w, int hh) { size(); }
+
+        void reload(boolean tell) {
             stage.look(P.look());
             saver();
             colors = null;
-            if (Build.VERSION.SDK_INT >= 27) h.post(this::notifyColorsChanged);
+            if (tell && Build.VERSION.SDK_INT >= 27) h.post(this::notifyColorsChanged);
         }
 
         private void saver() { stage.still(pm.isPowerSaveMode()); }

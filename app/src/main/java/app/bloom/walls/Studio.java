@@ -58,6 +58,7 @@ public class Studio extends Activity {
         root = new FrameLayout(this);
         root.setBackgroundColor(0xFF000000);
         live = new Live.Surf(this);
+        if (b != null) slotPhoto = b.getInt("slot");
         root.addView(live, new FrameLayout.LayoutParams(-1, -1));
         live.stage.scene(scene, false);
         live.stage.look(k);
@@ -75,16 +76,16 @@ public class Studio extends Activity {
         panel();
     }
 
-    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString(LOOK, k.json()); }
+    @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); b.putString(LOOK, k.json()); b.putInt("slot", slotPhoto); }
     @Override protected void onStart() { super.onStart(); live.stage.visible(true); }
     @Override protected void onStop() { super.onStop(); live.stage.visible(false); }
-    @Override protected void onDestroy() { io.shutdownNow(); live.close(); super.onDestroy(); }
+    @Override protected void onDestroy() { io.shutdownNow(); act.shutdown(); live.close(); super.onDestroy(); }
     @SuppressWarnings("deprecation")
     @SuppressLint("MissingSuperCall")
     @Override public void onBackPressed() { if (tab == 3 && sub >= 0) { sub = -1; fill(); } else done(); }
 
     /** Leaving keeps what was changed. */
-    private void done() { setResult(RESULT_OK, new Intent().putExtra(LOOK, k.json())); finish(); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); }
+    private void done() { if (posing > 0) { leave = true; return; } setResult(RESULT_OK, new Intent().putExtra(LOOK, k.json())); finish(); overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out); }
 
     private void push() { live.stage.look(k); }
 
@@ -198,7 +199,7 @@ public class Studio extends Activity {
             TextView t = Ui.text(this, Poster.NAMES[i], 12, Ui.Type.medium, Ui.Skin.ink(.85f));
             t.setGravity(Gravity.CENTER);
             c.addView(t, Ui.top(t, 5));
-            c.setOnClickListener(y -> { Ui.tap(y); io.execute(() -> { Look l = k.copy(); pose(l, x); h.post(() -> { k = l; push(); }); }); });
+            c.setOnClickListener(y -> { Ui.tap(y); wear(x, null); });
             Ui.squish(c);
             GridLayout.LayoutParams p = new GridLayout.LayoutParams();
             p.width = w - Ui.dp(8); p.setMargins(Ui.dp(4), Ui.dp(4), Ui.dp(4), Ui.dp(8));
@@ -495,11 +496,22 @@ public class Studio extends Activity {
         }
     }
 
+    /** A tap goes ahead of the small pictures still being drawn, and Done waits for it. */
+    private final java.util.concurrent.ExecutorService act = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private int posing;
+    private boolean leave;
+
+    private void wear(int x, Runnable then) {
+        Look l = k.copy();
+        posing++;
+        act.execute(() -> { pose(l, x); h.post(() -> { posing--; if (isDestroyed()) return; k = l; push(); if (then != null) then.run(); if (leave && posing == 0) done(); }); });
+    }
+
     private final Random rnd = new Random();
 
     /** A fresh combination that always reads well. */
     private void dice() {
-        if (rnd.nextInt(3) > 0) { int x = rnd.nextInt(Poster.NAMES.length); io.execute(() -> { Look l = k.copy(); pose(l, x); h.post(() -> { k = l; push(); if (tab > 0) fill(); }); }); return; }
+        if (rnd.nextInt(3) > 0) { int x = rnd.nextInt(Poster.NAMES.length); wear(x, () -> { if (tab > 0) fill(); }); return; }
         k.rot = 0; k.fade = 0; k.back = 0; k.split = false; k.place = 0; k.line = 0; k.x = .5f; k.y = .2f; k.above = 1; k.below = 0;
         k.font = Fonts.ALL[rnd.nextInt(Fonts.ALL.length)].id;
         k.weight = 300 + rnd.nextInt(6) * 100;

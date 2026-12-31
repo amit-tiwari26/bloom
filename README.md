@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/img/icon.webp" width="112" alt="A glassy flower with rainbow colours flowing inside">
+
 # BLOOM
 
 **Wallpapers where the time stands behind the picture.**
@@ -11,7 +13,7 @@
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
-60 MB. Free, no ads, no account.
+68 MB. Free, no ads, no account.
 
 Bloom tells you when a new version is out. Tap Update and your browser downloads it.
 
@@ -25,7 +27,31 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/torii_aod.webp" width="220" alt="A red shrine gate glowing on black, a tall clock behind its beam"> | <img src="docs/img/torii_lock.webp" width="220" alt="The gate at sunset with only the phone's own clock"> | <img src="docs/img/torii_home.webp" width="220" alt="The home screen with a big clock behind the gate and the app icons below"> |
 
-## New in 1.6.0
+## New in 1.6.1
+
+**Browse and Favourites.** See every wallpaper on one page, sorted into groups. Tap a heart to keep the ones you like together.
+
+**Auto-change.** A new wallpaper by itself at every unlock, every hour or every day: from all of them, your favourites or your own photos. The switch is at the top of **Browse**.
+
+**New icon.** A liquid flower, with three more to choose from in **Settings → App icon**: Drop, Letter B and Ring.
+
+**Smoother.** Always-on now comes up when you lock from its preview, camera photos in a ZIP stand upright, long texts fit the screen, and the app uses less memory.
+
+**Eleven new wallpapers.**
+
+| Graffiti Alley | Pink Lowrider | Night Beetle | Red Garage |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/wetevo_2.webp" width="180" alt="A grey car in a graffiti alley in the rain, the clock behind its roof"> | <img src="docs/img/lowrider_2.webp" width="180" alt="A pink car beside a flamingo, the clock behind its roof"> | <img src="docs/img/beetles_2.webp" width="180" alt="A small car with lit windows among many dark ones, the clock behind it"> | <img src="docs/img/redevo_2.webp" width="180" alt="A red car before a painted wall, the clock behind it"> |
+
+| Night Diner | Night Drift | Pixel Car | Giraffe |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/img/diner_2.webp" width="180" alt="A diner under pink clouds, a palm in front of the clock"> | <img src="docs/img/drift_2.webp" width="180" alt="A white car on a night street, the clock behind it"> | <img src="docs/img/pixel_2.webp" width="180" alt="A yellow car made of blocks, the clock behind it"> | <img src="docs/img/giraffe_2.webp" width="180" alt="A giraffe on black, its horns in front of the clock"> |
+
+| Green Monster | Painted Tree | Two Hands |
+|:---:|:---:|:---:|
+| <img src="docs/img/monster_2.webp" width="180" alt="A cartoon monster peeking up in front of the clock"> | <img src="docs/img/oldtree_2.webp" width="180" alt="A painted tree, its crown in front of the clock"> | <img src="docs/img/hands_2.webp" width="180" alt="Two hands reaching for each other, one in front of the clock"> |
+
+## From 1.6.0
 
 **Spatial.** Tilt the phone and the scene moves in depth, on home and on the lock screen. The switch is above **Use**, next to the live effect.
 
@@ -65,21 +91,21 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/frost_2.webp" width="180" alt="An anime boy with wolf ears in a snowy forest, the clock behind his ears"> | <img src="docs/img/kitsune_2.webp" width="180" alt="A fox girl in front of a full moon, the clock behind her ears"> | <img src="docs/img/penguin_2.webp" width="180" alt="A girl in a penguin hood in front of the clock on bright blue"> |
 
-Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Thirty-four in all.
+Also inside: **Skybound**, **Synthwave**, **Fire Peak** and **Liquid Chrome**. Forty-five in all.
 
 For Goku, Luffy or anyone else, add your own pictures: **Create → Add many photos**. Bloom makes a wallpaper from each one.
 
 ## The app
 
-| Walls | Create | 1 Photo | 3 Scenes |
-|:---:|:---:|:---:|:---:|
-| <img src="docs/img/app_home.webp" width="180" alt="A full-screen wallpaper with a small glass dock"> | <img src="docs/img/app_create.webp" width="180" alt="Two tiles, 1 Photo and 3 Scenes, above an always-on switch"> | <img src="docs/img/app_one.webp" width="180" alt="One phone preview with font, size, place and colour below"> | <img src="docs/img/app_three.webp" width="180" alt="Three phone previews side by side: always-on, lock screen and home screen"> |
+| Walls | Browse | Create | 1 Photo | 3 Scenes |
+|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/img/app_home.webp" width="180" alt="A full-screen wallpaper with a small glass dock"> | <img src="docs/img/app_browse.webp" width="180" alt="Wallpapers three in a row, each with a heart, below the auto-change switch"> | <img src="docs/img/app_create.webp" width="180" alt="Two tiles, 1 Photo and 3 Scenes, above an always-on switch"> | <img src="docs/img/app_one.webp" width="180" alt="One phone preview with font, size, place and colour below"> | <img src="docs/img/app_three.webp" width="180" alt="Three phone previews side by side: always-on, lock screen and home screen"> |
 
-- **Walls**: swipe for the next wallpaper, then tap **Use**.
+- **Walls**: swipe for the next wallpaper, or tap **Browse** to see them all, then tap **Use**.
 - **Create → 1 Photo**: pick a photo, change the clock, tap **Set wallpaper**. For home and lock, or only home.
 - **Create → 3 Scenes**: a photo each for always-on, lock and home, all on one page.
 - **Create → Always-on**: on or off, and how bright.
-- **Settings**: themes, timing and the rest.
+- **Settings**: themes, the app icon, timing and the rest.
 
 ## Themes for the app
 

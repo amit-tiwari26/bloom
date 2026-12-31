@@ -112,7 +112,7 @@ public class Update extends JobService {
     private static void tell(Context c, String title, String text, boolean ask) {
         NotificationManager nm = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel(CH, "New versions", NotificationManager.IMPORTANCE_HIGH));
-        Intent i = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent i = new Intent(c, Home.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (ask) i.putExtra(SHOW, true);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, CH) : new Notification.Builder(c).setPriority(Notification.PRIORITY_HIGH);
         nm.notify(NOTE, b.setSmallIcon(R.drawable.ic_bloom).setContentTitle(title).setContentText(text).setAutoCancel(true)
@@ -153,7 +153,7 @@ public class Update extends JobService {
                 return;
             }
             LinearLayout p = page("Bloom " + v + " is available", "You have " + BuildConfig.VERSION_NAME + ". Your wallpapers and settings stay.");
-            Use.choice(a, p, "Update", "Downloads in your browser, about 60 MB", true, this::go);
+            Use.choice(a, p, "Update", "Downloads in your browser, about 70 MB", true, this::go);
             Use.choice(a, p, "What's new", null, false, () -> web(HOME + "/tag/v" + v));
             Use.choice(a, p, "Later", null, false, this::later);
         }

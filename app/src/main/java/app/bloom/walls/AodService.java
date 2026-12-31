@@ -123,7 +123,7 @@ public class AodService extends Service {
             am.cancel(pi);
             if (P.on()) am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + AlarmManager.INTERVAL_FIFTEEN_MINUTES, AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi);
         } catch (RuntimeException e) { android.util.Log.w("Bloom", "no watchdog", e); }
-        Keeper.set(c, P.on());
+        Keeper.sync(c);
     }
 
     /** Swiping Bloom out of recent apps must not switch the clock off. */
@@ -173,7 +173,7 @@ public class AodService extends Service {
     static int immutable() { return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0; }
 
     private void foreground() {
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), immutable());
+        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, Home.class), immutable());
         Notification n = builder(CH_KEEP).setSmallIcon(R.drawable.ic_bloom).setContentTitle("Always-on is running")
                 .setContentText("Your wallpaper stays awake when the screen turns off").setContentIntent(open)
                 .setOngoing(true).setShowWhen(false).build();
@@ -190,6 +190,7 @@ public class AodService extends Service {
             String a = i.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(a)) screenOff();
             else if (Intent.ACTION_USER_PRESENT.equals(a)) {
+                Shuffle.opened();
                 if (launching && launchLocked) cancelLaunch(); // unlocked by the user before the clock came up
                 AodActivity v = AodActivity.current;
                 // With no lock screen set, Android sends this every time the screen lights, including for us.
@@ -211,10 +212,11 @@ public class AodService extends Service {
 
     private void screenOff() {
         App.log("screen off");
+        Shuffle.dark(this);
         h.removeCallbacks(heal);
         h.removeCallbacks(sure);
         AodActivity v = AodActivity.current;
-        if (v != null && !v.seen && !v.preview) { // it opened behind the lock screen and nobody saw it
+        if (v != null && (v.preview || !v.seen)) { // only a preview, or it opened behind the lock screen and nobody saw it
             v.leave();
             v = null;
         }

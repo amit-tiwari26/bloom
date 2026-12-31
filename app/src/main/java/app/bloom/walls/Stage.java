@@ -139,7 +139,10 @@ final class Stage implements Choreographer.FrameCallback {
             boolean same = look != null && look.pack[scene].equals(need);
             Look old = look;
             look = wanted;
-            if (old == null || cur == null) { cur = Painter.scene(look, scene); shown = need; t = 1; }
+            if (old == null || cur == null || !same && !visible) { // nobody is looking: it is simply there the next time
+                cur = Painter.scene(look, scene); shown = need; t = 1; left = null; fromPack = null; artStale = true;
+                if (old != null) now();
+            }
             else if (!same) { left = old; leftAmt = fxAmt; fxAmt = 0; painter.leave(); artStale = true; move(old.pack[scene], 620); }
             else if (t >= 1) cur = Painter.scene(look, scene);
             else from = from == null ? cur.clone() : from;

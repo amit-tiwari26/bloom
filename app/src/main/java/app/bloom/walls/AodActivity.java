@@ -161,6 +161,9 @@ public class AodActivity extends Activity implements SensorEventListener {
         bright(false, 400);
     }
 
+    /** The wallpaper changed by itself while the clock is up. */
+    static void fresh() { AodActivity v = current; if (v != null && !v.leaving && v.live != null) v.live.stage.look(P.look()); }
+
     /** When this window last opened into home; the wallpaper then simply takes over, without playing the move again. */
     static long handedAt = -100000;
     static boolean handed() { return current != null || android.os.SystemClock.uptimeMillis() - handedAt < 2500; }
