@@ -10,6 +10,7 @@
 [![Downloads](https://img.shields.io/github/downloads/amit-tiwari26/bloom/total?color=c9a3ff&label=downloads)](https://github.com/amit-tiwari26/bloom/releases)
 [![Licence](https://img.shields.io/badge/licence-MIT-3a2a5c)](LICENSE)
 ![Android](https://img.shields.io/badge/Android-5%2B-5b2bb5)
+![Kotlin](https://img.shields.io/badge/Kotlin-99.5%25-7f52ff)
 
 ### [Download Bloom.apk](https://github.com/amit-tiwari26/bloom/releases/latest/download/Bloom.apk)
 
