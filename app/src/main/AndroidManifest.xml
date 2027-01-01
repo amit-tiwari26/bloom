@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- INTERNET is for one thing: looking on GitHub for a new version (Update.java). There are no ads and
-     nothing about the user is sent. The usage-statistics uploader that the cutout library brings is taken out below.
+<!-- The GitHub build adds INTERNET (src/github) for one thing: looking there for a new version (Update.kt).
+     There are no ads and nothing about the user is sent. The usage-statistics uploader that the cutout library brings is taken out below.
      No notification access: Play Protect blocks sideloaded apps that declare it, and Bloom does not need it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-sdk tools:overrideLibrary="ai.onnxruntime,com.google.android.gms.mlkit_subject_segmentation, com.google.mlkit.vision.segmentation.subject, com.google.mlkit.vision.common, com.google.mlkit.vision.interfaces, com.google.mlkit.common" />
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -15,7 +13,6 @@
     <uses-permission android:name="android.permission.TURN_SCREEN_ON" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Lets Bloom see whether vivo's own two switches are on. -->
     <queries><provider android:authorities="com.vivo.permissionmanager.provider.permission" /></queries>
@@ -34,8 +31,12 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="false"
+        android:enableOnBackInvokedCallback="false"
         android:usesCleartextTraffic="${plain}"
         android:theme="@style/Bloom">
+
+        <!-- Wallpapers are upright: keeps the portrait lock on tablets with Android 16. -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
 
         <activity
             android:name=".Home"
@@ -45,7 +46,7 @@
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- The icons to choose from in Settings. One is on at a time (Icons.java). -->
+        <!-- The icons to choose from in Settings. One is on at a time (Icons.kt). -->
         <activity-alias android:name=".MainActivity" android:targetActivity=".Home" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher" android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -127,8 +128,6 @@
         </service>
 
         <service android:name=".Keeper" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
-
-        <service android:name=".Update" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <service
             android:name=".BloomWallpaper"

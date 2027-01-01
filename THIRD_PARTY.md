@@ -19,4 +19,5 @@
 - **Fonts** from [Google Fonts](https://fonts.google.com), under the [SIL Open Font License 1.1](https://openfontlicense.org).
 - **[Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2)** by Lihe Yang and others, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0). Changed for Bloom: converted to ONNX and quantised.
 - **[ONNX Runtime](https://github.com/microsoft/onnxruntime)** by Microsoft, MIT.
+- **[Google Play Billing Library](https://developer.android.com/google/play/billing)** by Google, only in the Google Play build, under the [Android SDK licence](https://developer.android.com/studio/terms).
 - **ML Kit subject segmentation** by Google, under the [ML Kit terms](https://developers.google.com/ml-kit/terms).

@@ -27,6 +27,10 @@ On home a big clock stands behind the subject. When the screen turns off, the sa
 |:---:|:---:|:---:|
 | <img src="docs/img/torii_aod.webp" width="220" alt="A red shrine gate glowing on black, a tall clock behind its beam"> | <img src="docs/img/torii_lock.webp" width="220" alt="The gate at sunset with only the phone's own clock"> | <img src="docs/img/torii_home.webp" width="220" alt="The home screen with a big clock behind the gate and the app icons below"> |
 
+## New in 1.7.0
+
+**Rewritten in Kotlin.** Bloom looks and works as before, and is now built for Android 16.
+
 ## New in 1.6.1
 
 **Browse and Favourites.** See every wallpaper on one page, sorted into groups. Tap a heart to keep the ones you like together.
@@ -143,16 +147,18 @@ On some phones (OPPO, Xiaomi, vivo and others) you may also have to allow auto-s
 ## Privacy
 
 Your photos are processed on the phone and never leave it. Bloom goes online for one thing: it asks GitHub for the newest
-version number. When you tap Update, your browser downloads the file. You can turn this off in Settings.
+version number. When you tap Update, your browser downloads the file. You can turn this off in Settings. The full [privacy policy](docs/PRIVACY.md).
 
 ## Build
+
+Bloom is written in Kotlin. The `github` flavour is the APK from this page. The `play` flavour is for Google Play: no update check, no internet permission, and five wallpapers that belong to Bloom Pro.
 
 Needs JDK 17 or newer and the Android SDK. The depth model is too large for this repository, so fetch it first:
 
 ```bash
 mkdir -p app/src/main/assets/model
 curl -L -o app/src/main/assets/model/depth.onnx https://github.com/amit-tiwari26/bloom/releases/download/v1.0.0/depth.onnx
-./gradlew assembleDebug
+./gradlew assembleGithubDebug
 ```
 
 ## Licence

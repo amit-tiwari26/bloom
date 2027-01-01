@@ -1,4 +1,7 @@
-plugins { id 'com.android.application' }
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
 
 // The signing key lives outside the repo. Without it, release builds are simply unsigned.
 def keyFile = new File(System.getProperty('user.home'), 'bloom-keys/keystore.properties')
@@ -7,13 +10,13 @@ if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
 
 android {
     namespace 'app.bloom.walls'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'app.bloom.walls'
         minSdk 21
-        targetSdk 35
-        versionCode 13
-        versionName '1.6.1'
+        targetSdk 36
+        versionCode 14
+        versionName '1.7.0'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
     }
     signingConfigs {
@@ -26,6 +29,13 @@ android {
             enableV2Signing true
             enableV3Signing true
         }
+    }
+    // Same app, two shops. Google Play updates its apps itself, so that build has no update check, no internet
+    // permission and no direct battery request (src/github holds what only the GitHub build has).
+    flavorDimensions 'shop'
+    productFlavors {
+        github { dimension 'shop'; isDefault true; buildConfigField 'boolean', 'PLAY', 'false' }
+        play { dimension 'shop'; minSdk 23; buildConfigField 'boolean', 'PLAY', 'true' }
     }
     buildTypes {
         debug { applicationIdSuffix '.debug' }
@@ -48,6 +58,7 @@ android {
     }
     buildFeatures { buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    kotlinOptions { jvmTarget = '17' }
     packagingOptions { jniLibs { useLegacyPackaging true } }
     lint { abortOnError true; checkReleaseBuilds false }
 }
@@ -57,5 +68,7 @@ dependencies {
     implementation('com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1')
     // Runs the bundled depth model, on the phone.
     implementation('com.microsoft.onnxruntime:onnxruntime-android:1.22.0')
+    // Bloom Pro, only in the Google Play build.
+    playImplementation('com.android.billingclient:billing:8.3.0')
     implementation('androidx.recyclerview:recyclerview:1.3.2')
 }
